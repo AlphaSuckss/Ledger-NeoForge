@@ -1,0 +1,44 @@
+modLoader="kotlinforforge"
+loaderVersion="[5,)"
+license="LGPL-3.0"
+issueTrackerURL="https://github.com/AlphaSuckss/Ledger-NeoForge/issues"
+
+[[mods]]
+modId="ledger"
+version="${mod_version}"
+displayName="Neo-Ledger"
+logoFile="assets/ledger/icon.png"
+logoBlur=false
+authors="Potatoboy9999 and the QuiltServerTools contributors; NeoForge port by AlphaSucks"
+credits="Ledger by QuiltServerTools: https://github.com/QuiltServerTools/Ledger"
+displayURL="https://github.com/AlphaSuckss/Ledger-NeoForge"
+# Server-side only: players don't need Ledger to join.
+displayTest="IGNORE_SERVER_VERSION"
+description='''
+Logs world events and allows for them to be rolled back.
+NeoForge port of Ledger, a server-side world change logging tool.
+'''
+
+[[mixins]]
+config="ledger.mixins.json"
+
+[[dependencies.ledger]]
+    modId="neoforge"
+    type="required"
+    versionRange="[${neo_version},)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.ledger]]
+    modId="minecraft"
+    type="required"
+    versionRange="[1.21.1]"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.ledger]]
+    modId="kotlinforforge"
+    type="required"
+    versionRange="[${kff_version},)"
+    ordering="NONE"
+    side="BOTH"

@@ -1,0 +1,136 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+    id 'org.jetbrains.kotlin.jvm' version '2.2.20'
+    id 'com.gradleup.shadow' version '8.3.9'
+}
+
+version = "${mod_version}+neoforge-${minecraft_version}"
+group = 'dev.alphasucks.ledger'
+base { archivesName = 'ledger' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+kotlin.jvmToolchain(21)
+
+configurations {
+    // Libraries packed into the mod jar, as upstream does. Kotlin, coroutines, SLF4J and Gson
+    // come from Kotlin for Forge and Minecraft, so they are left out.
+    shade {
+        exclude group: 'org.jetbrains.kotlin'
+        exclude group: 'org.jetbrains.kotlinx'
+        exclude group: 'org.jetbrains', module: 'annotations'
+        exclude group: 'org.slf4j'
+        exclude group: 'com.google.code.gson'
+    }
+}
+
+neoForge {
+    version = project.neo_version
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+    runs {
+        server {
+            server()
+            programArgument '--nogui'
+        }
+    }
+    mods {
+        ledger {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+// Dev runs load non-mod libraries from here.
+configurations.additionalRuntimeClasspath.extendsFrom configurations.shade
+
+repositories {
+    maven { url = 'https://thedarkcolour.github.io/KotlinForForge/' }
+    mavenCentral()
+}
+
+dependencies {
+    implementation "thedarkcolour:kotlinforforge-neoforge:${kff_version}"
+
+    // Database and config libraries, compiled against and packed into the jar.
+    // (Declared on both configurations: shade's exclusions would otherwise also apply to compiling.)
+    [
+        'org.jetbrains.exposed:exposed-core:0.46.0',
+        'org.jetbrains.exposed:exposed-dao:0.46.0',
+        'org.jetbrains.exposed:exposed-jdbc:0.46.0',
+        'org.jetbrains.exposed:exposed-java-time:0.46.0',
+        'com.uchuhimo:konf-core:1.1.2',
+        'com.uchuhimo:konf-toml:1.1.2',
+    ].each {
+        implementation it
+        shade it
+    }
+
+    // SQLite ships as its own jar inside Ledger's (jar-in-jar), so NeoForge can pick one copy
+    // when another mod brings it too. Its native libraries can't be relocated.
+    jarJar(implementation('org.xerial:sqlite-jdbc')) {
+        version {
+            strictly '[3.44.1.0,)'
+            prefer '3.44.1.0'
+        }
+    }
+    additionalRuntimeClasspath 'org.xerial:sqlite-jdbc:3.44.1.0'
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+var modProperties = [
+    mod_version   : mod_version,
+    neo_version   : neo_version,
+    kff_version   : kff_version,
+]
+processResources {
+    inputs.properties modProperties
+    filesMatching('META-INF/neoforge.mods.toml') { expand modProperties }
+}
+
+jar {
+    archiveClassifier = 'slim'
+    from('LICENSE.md', 'LICENSE-GPL.txt')
+    manifest.attributes(
+        'Implementation-Title': 'Ledger',
+        'Implementation-Version': project.mod_version
+    )
+}
+
+// Two steps: Shadow unpacks every jar it is given, so the jar-in-jar libraries are added afterwards by bundleJar.
+shadowJar {
+    archiveClassifier = 'shaded'
+    destinationDirectory = layout.buildDirectory.dir('shadow')
+    configurations = [project.configurations.shade]
+    from('LICENSE.md', 'LICENSE-GPL.txt')
+
+    exclude 'module-info.class', 'META-INF/versions/*/module-info.class'
+    exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/maven/**'
+
+    def libs = 'com.github.quiltservertools.libs.'
+    relocate 'com.fasterxml', libs + 'com.fasterxml'
+    relocate 'com.moandjiezana.toml', libs + 'com.moandjiezana.toml'
+    relocate 'javassist', libs + 'javassist'
+    // Each Apache library on its own: relocating org.apache.commons as a whole catches classes that aren't packed.
+    relocate 'org.apache.commons.lang3', libs + 'org.apache.commons.lang3'
+    relocate 'org.apache.commons.text', libs + 'org.apache.commons.text'
+    relocate 'org.reflections', libs + 'org.reflections'
+    mergeServiceFiles()
+}
+
+def bundleJar = tasks.register('bundleJar', Jar) {
+    archiveClassifier = ''
+    from(zipTree(tasks.named('shadowJar').flatMap { it.archiveFile })) {
+        exclude 'META-INF/MANIFEST.MF'
+    }
+    from(tasks.named('jarJar'))
+    manifest.attributes(
+        'Implementation-Title': 'Ledger',
+        'Implementation-Version': project.mod_version
+    )
+}
+
+assemble.dependsOn bundleJar

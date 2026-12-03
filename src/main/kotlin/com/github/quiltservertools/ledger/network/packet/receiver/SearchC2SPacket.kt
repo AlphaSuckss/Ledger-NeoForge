@@ -1,0 +1,84 @@
+package com.github.quiltservertools.ledger.network.packet.receiver
+
+import com.github.quiltservertools.ledger.Ledger
+import com.github.quiltservertools.ledger.commands.CommandConsts
+import com.github.quiltservertools.ledger.commands.arguments.SearchParamArgument
+import com.github.quiltservertools.ledger.database.DatabaseManager
+import com.github.quiltservertools.ledger.network.packet.LedgerPacketTypes
+import com.github.quiltservertools.ledger.network.packet.response.ResponseCodes
+import com.github.quiltservertools.ledger.network.packet.response.ResponseContent
+import com.github.quiltservertools.ledger.network.packet.response.ResponseS2CPacket
+import com.github.quiltservertools.ledger.platform.Permissions
+import com.github.quiltservertools.ledger.utility.MessageUtils
+import com.github.quiltservertools.ledger.utility.TextColorPallet
+import kotlinx.coroutines.launch
+import net.minecraft.network.FriendlyByteBuf
+import net.minecraft.network.chat.Component
+import net.minecraft.network.codec.StreamCodec
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload
+import net.minecraft.server.level.ServerPlayer
+import net.neoforged.neoforge.network.handling.IPayloadContext
+import net.neoforged.neoforge.network.handling.IPayloadHandler
+
+data class SearchC2SPacket(val args: String, val pages: Int) : CustomPacketPayload {
+
+    override fun type() = ID
+
+    companion object : IPayloadHandler<SearchC2SPacket> {
+        val ID: CustomPacketPayload.Type<SearchC2SPacket> = CustomPacketPayload.Type(LedgerPacketTypes.SEARCH.id)
+        val CODEC: StreamCodec<FriendlyByteBuf, SearchC2SPacket> = CustomPacketPayload.codec({ _, _ -> TODO() }, {
+            SearchC2SPacket(it.readUtf(), it.readInt())
+        })
+
+        override fun handle(payload: SearchC2SPacket, context: IPayloadContext) {
+            val player = context.player() as ServerPlayer
+            if (!Permissions.check(player, "ledger.networking", CommandConsts.PERMISSION_LEVEL) ||
+                !Permissions.check(player, "ledger.commands.search", CommandConsts.PERMISSION_LEVEL)
+            ) {
+                ResponseS2CPacket.sendResponse(
+                    ResponseContent(
+                        LedgerPacketTypes.SEARCH.id,
+                        ResponseCodes.NO_PERMISSION.code
+                    ),
+                    player
+                )
+                return
+            }
+
+            val source = player.createCommandSourceStack()
+
+            val params = SearchParamArgument.get(payload.args, source)
+
+            ResponseS2CPacket.sendResponse(
+                ResponseContent(LedgerPacketTypes.SEARCH.id, ResponseCodes.EXECUTING.code),
+                player
+            )
+
+            Ledger.launch {
+                Ledger.searchCache[source.textName] = params
+
+                MessageUtils.warnBusy(source)
+                val results = DatabaseManager.searchActions(params, 1)
+
+                for (i in 1..payload.pages) {
+                    val page = DatabaseManager.searchActions(results.searchParams, i)
+                    MessageUtils.sendSearchResults(
+                        source,
+                        page,
+                        Component.translatable(
+                            "text.ledger.header.search"
+                        ).setStyle(TextColorPallet.primary)
+                    )
+                }
+
+                ResponseS2CPacket.sendResponse(
+                    ResponseContent(
+                        LedgerPacketTypes.SEARCH.id,
+                        ResponseCodes.COMPLETED.code
+                    ),
+                    player
+                )
+            }
+        }
+    }
+}
