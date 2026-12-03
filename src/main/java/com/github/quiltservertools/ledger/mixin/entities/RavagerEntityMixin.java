@@ -1,0 +1,22 @@
+package com.github.quiltservertools.ledger.mixin.entities;
+
+import com.github.quiltservertools.ledger.callbacks.BlockBreakCallback;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.monster.Ravager;
+import net.minecraft.world.level.Level;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+
+@Mixin(Ravager.class)
+public abstract class RavagerEntityMixin {
+    @WrapOperation(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;destroyBlock(Lnet/minecraft/core/BlockPos;ZLnet/minecraft/world/entity/Entity;)Z"))
+    public boolean logRavagerBreakingLeaves(Level instance, BlockPos pos, boolean dropBlock, Entity breaker, Operation<Boolean> original) {
+        var world = ((Ravager) (Object) this).level();
+        BlockBreakCallback.EVENT.invoker().breakBlock(world, pos, world.getBlockState(pos), world.getBlockEntity(pos), BuiltInRegistries.ENTITY_TYPE.getKey(((Ravager) (Object) this).getType()).getPath());
+        return original.call(instance, pos, dropBlock, breaker);
+    }
+}

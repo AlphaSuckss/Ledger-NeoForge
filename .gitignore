@@ -1,0 +1,19 @@
+# gradle
+.gradle/
+build/
+out/
+
+# kotlin
+.kotlin/
+
+# idea
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# vscode
+.vscode/
+
+# dev runs
+run/
