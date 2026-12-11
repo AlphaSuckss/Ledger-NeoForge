@@ -69,7 +69,7 @@ data class HandshakeC2SPacket(val nbt: CompoundTag?) : CustomPacketPayload {
             }
 
             return Optional.of(
-                ModInfo(nbt.getString("modid"), nbt.getString("version"), nbt.getInt("protocol_version"))
+                ModInfo(nbt.getStringOr("modid", ""), nbt.getStringOr("version", ""), nbt.getIntOr("protocol_version", 0))
             )
         }
     }

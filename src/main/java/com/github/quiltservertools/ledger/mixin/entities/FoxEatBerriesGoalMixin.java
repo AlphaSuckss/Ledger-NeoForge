@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
-@Mixin(targets = "net.minecraft.world.entity.animal.Fox$FoxEatBerriesGoal")
+@Mixin(targets = "net.minecraft.world.entity.animal.fox.Fox$FoxEatBerriesGoal")
 public abstract class FoxEatBerriesGoalMixin extends MoveToBlockGoal {
     public FoxEatBerriesGoalMixin(PathfinderMob mob, double speedModifier, int searchRange) {
         super(mob, speedModifier, searchRange);

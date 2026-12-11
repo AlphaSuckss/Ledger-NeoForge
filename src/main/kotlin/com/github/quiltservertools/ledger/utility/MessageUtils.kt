@@ -40,39 +40,35 @@ object MessageUtils {
         source.sendSystemMessage(
             Component.translatable(
                 "text.ledger.footer.search",
-                    Component.translatable("text.ledger.footer.page_backward").setStyle(TextColorPallet.primaryVariant)
-                        .withStyle {
-                            if (results.page > 1) {
-                                it.withHoverEvent(
-                                    HoverEvent(
-                                        HoverEvent.Action.SHOW_TEXT,
-                                        Component.translatable("text.ledger.footer.page_backward.hover")
-                                    )
-                                ).withClickEvent(
-                                    ClickEvent(ClickEvent.Action.RUN_COMMAND, "/ledger page ${results.page - 1}")
+                Component.translatable("text.ledger.footer.page_backward").setStyle(TextColorPallet.primaryVariant)
+                    .withStyle {
+                        if (results.page > 1) {
+                            it.withHoverEvent(
+                                HoverEvent.ShowText(Component.translatable("text.ledger.footer.page_backward.hover")
                                 )
-                            } else {
-                                it.withColor(ChatFormatting.DARK_GRAY)
-                            }
-                        },
-                    results.page.toString().literal().setStyle(TextColorPallet.primaryVariant),
-                    results.pages.toString().literal().setStyle(TextColorPallet.primaryVariant),
-                    Component.translatable("text.ledger.footer.page_forward").setStyle(TextColorPallet.primaryVariant)
-                        .withStyle {
-                            if (results.page < results.pages) {
-                                it.withHoverEvent(
-                                    HoverEvent(
-                                        HoverEvent.Action.SHOW_TEXT,
-                                        Component.translatable("text.ledger.footer.page_forward.hover")
-                                    )
-                                ).withClickEvent(
-                                    ClickEvent(ClickEvent.Action.RUN_COMMAND, "/ledger page ${results.page + 1}")
-                                )
-                            } else {
-                                it.withColor(ChatFormatting.DARK_GRAY)
-                            }
+                            ).withClickEvent(
+                                ClickEvent.RunCommand("/ledger page ${results.page - 1}")
+                            )
+                        } else {
+                            it.withColor(ChatFormatting.DARK_GRAY)
                         }
-                ).setStyle(TextColorPallet.primary)
+                    },
+                results.page.toString().literal().setStyle(TextColorPallet.primaryVariant),
+                results.pages.toString().literal().setStyle(TextColorPallet.primaryVariant),
+                Component.translatable("text.ledger.footer.page_forward").setStyle(TextColorPallet.primaryVariant)
+                    .withStyle {
+                        if (results.page < results.pages) {
+                            it.withHoverEvent(
+                                HoverEvent.ShowText(Component.translatable("text.ledger.footer.page_forward.hover")
+                                )
+                            ).withClickEvent(
+                                ClickEvent.RunCommand("/ledger page ${results.page + 1}")
+                            )
+                        } else {
+                            it.withColor(ChatFormatting.DARK_GRAY)
+                        }
+                    }
+            ).setStyle(TextColorPallet.primary)
         )
     }
 
@@ -94,7 +90,7 @@ object MessageUtils {
         val hover = Component.translatable("text.ledger.source.hover.source", "@$sourceName".literal())
             .setStyle(TextColorPallet.light)
         if (profile != null) {
-            val known = Ledger.server.profileCache?.get(profile.id)?.orElse(null)
+            val known = Ledger.server.services().nameToIdCache().get(profile.id).orElse(null)
             if (known != null) {
                 hover.append("\n").append(Component.translatable("text.ledger.source.hover.player", known.name))
             } else {
@@ -108,9 +104,9 @@ object MessageUtils {
         }
 
         return text.withStyle {
-            val style = it.withHoverEvent(HoverEvent(HoverEvent.Action.SHOW_TEXT, hover))
+            val style = it.withHoverEvent(HoverEvent.ShowText(hover))
             if (profile != null) {
-                style.withClickEvent(ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, profile.id.toString()))
+                style.withClickEvent(ClickEvent.CopyToClipboard(profile.id.toString()))
             } else {
                 style
             }
@@ -138,9 +134,7 @@ object MessageUtils {
 
         message.withStyle {
             it.withHoverEvent(
-                HoverEvent(
-                    HoverEvent.Action.SHOW_TEXT,
-                    timeMessage
+                HoverEvent.ShowText(timeMessage
                 )
             )
         }

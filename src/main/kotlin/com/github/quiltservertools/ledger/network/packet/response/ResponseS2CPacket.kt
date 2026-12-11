@@ -9,7 +9,7 @@ import net.neoforged.neoforge.network.PacketDistributor
 
 data class ResponseS2CPacket(val content: ResponseContent) : CustomPacketPayload {
     fun write(buf: FriendlyByteBuf?) {
-        buf?.writeResourceLocation(content.type)
+        buf?.writeIdentifier(content.type)
         buf?.writeInt(content.response)
     }
 

@@ -11,10 +11,8 @@ import net.minecraft.commands.arguments.blocks.BlockInput;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.commands.FillCommand;
-import net.minecraft.server.commands.SetBlockCommand;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -24,23 +22,21 @@ public abstract class FillCommandMixin {
             method = "fillBlocks",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/server/commands/SetBlockCommand$Filter;filter(Lnet/minecraft/world/level/levelgen/structure/BoundingBox;Lnet/minecraft/core/BlockPos;Lnet/minecraft/commands/arguments/blocks/BlockInput;Lnet/minecraft/server/level/ServerLevel;)Lnet/minecraft/commands/arguments/blocks/BlockInput;"
+                    target = "Lnet/minecraft/server/commands/FillCommand$Affector;affect(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)Z"
             )
     )
-    private static BlockInput ledger$snapshotOldBlock(
-            SetBlockCommand.Filter filter,
-            BoundingBox area,
-            BlockPos pos,
-            BlockInput block,
+    private static boolean ledger$snapshotOldBlock(
+            FillCommand.Affector affector,
             ServerLevel world,
-            Operation<BlockInput> original,
+            BlockPos pos,
+            Operation<Boolean> original,
             @Local(argsOnly = true) CommandSourceStack source,
             @Share("ledgerOldState") LocalRef<BlockState> oldState,
             @Share("ledgerOldBlockEntity") LocalRef<CompoundTag> oldBlockEntity
     ) {
         oldState.set(world.getBlockState(pos));
         oldBlockEntity.set(CommandBlockLogging.tag(world, world.getBlockEntity(pos)));
-        BlockInput result = original.call(filter, area, pos, block, world);
+        boolean result = original.call(affector, world, pos);
         CommandBlockLogging.logDestroyed(world, pos, oldState, oldBlockEntity, source);
         return result;
     }

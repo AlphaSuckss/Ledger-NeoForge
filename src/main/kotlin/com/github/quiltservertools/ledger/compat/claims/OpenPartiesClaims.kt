@@ -2,7 +2,7 @@ package com.github.quiltservertools.ledger.compat.claims
 
 import com.github.quiltservertools.ledger.Ledger
 import net.minecraft.core.BlockPos
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.level.ChunkPos
 import xaero.pac.common.server.api.OpenPACServerAPI
 import xaero.pac.common.server.claims.player.api.IServerPlayerClaimInfoAPI
@@ -13,7 +13,7 @@ object OpenPartiesClaims {
 
     private fun partyName(playerId: UUID): String? = api().partyManager.getPartyByMember(playerId)?.defaultName
 
-    fun ownerAt(world: ResourceLocation, pos: BlockPos): String? {
+    fun ownerAt(world: Identifier, pos: BlockPos): String? {
         val claims = api().serverClaimsManager
         val claim = claims.get(world, pos) ?: return null
         val info = claims.getPlayerInfo(claim.playerId) ?: return null
@@ -29,8 +29,8 @@ object OpenPartiesClaims {
         return ClaimNames.normalize(party) == wanted
     }
 
-    fun claimChunks(name: String): Map<ResourceLocation, Set<ChunkPos>> {
-        val result = HashMap<ResourceLocation, MutableSet<ChunkPos>>()
+    fun claimChunks(name: String): Map<Identifier, Set<ChunkPos>> {
+        val result = HashMap<Identifier, MutableSet<ChunkPos>>()
         api().serverClaimsManager.playerInfoStream.filter { matches(it, name) }.forEach { info ->
             info.stream.forEach { (world, dimension) ->
                 val chunks = result.getOrPut(world) { HashSet() }

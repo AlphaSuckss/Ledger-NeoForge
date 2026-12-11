@@ -20,7 +20,7 @@ public abstract class FarmlandBlockMixin {
 
     @Inject(method = "turnToDirt", at = @At("HEAD"))
     private static void logSetToDirt(Entity entity, BlockState blockState, Level world, BlockPos pos, CallbackInfo ci) {
-        if (world.isClientSide) return;
+        if (world.isClientSide()) return;
         if (entity == null) {
             BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, blockState, Blocks.DIRT.defaultBlockState(), null, null, Sources.DRY);
             return;
