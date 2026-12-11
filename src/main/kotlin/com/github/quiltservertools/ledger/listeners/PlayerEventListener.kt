@@ -1,5 +1,6 @@
 package com.github.quiltservertools.ledger.listeners
 
+import com.github.quiltservertools.ledger.platform.listen
 import com.github.quiltservertools.ledger.Ledger
 import com.github.quiltservertools.ledger.actionutils.ActionFactory
 import com.github.quiltservertools.ledger.callbacks.BookEditCallback
@@ -25,16 +26,15 @@ import net.minecraft.world.item.context.BlockPlaceContext
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.state.BlockState
-import net.neoforged.neoforge.common.NeoForge
-import net.neoforged.neoforge.event.entity.player.PlayerEvent
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent
+import net.minecraftforge.event.entity.player.PlayerEvent
+import net.minecraftforge.event.entity.player.PlayerInteractEvent
 
 fun registerPlayerListeners() {
     PlayerBlockBreakCallback.AFTER.register(::onBlockBreak)
-    NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent::class.java) { onJoin(it.entity as ServerPlayer) }
-    NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent::class.java) { onLeave(it.entity as ServerPlayer) }
-    NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.LeftClickBlock::class.java, ::onBlockAttack)
-    NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.RightClickBlock::class.java, ::onUseBlock)
+    listen<PlayerEvent.PlayerLoggedInEvent> { onJoin(it.entity as ServerPlayer) }
+    listen<PlayerEvent.PlayerLoggedOutEvent> { onLeave(it.entity as ServerPlayer) }
+    listen<PlayerInteractEvent.LeftClickBlock>(handler = ::onBlockAttack)
+    listen<PlayerInteractEvent.RightClickBlock>(handler = ::onUseBlock)
     ItemPickUpCallback.EVENT.register(::onItemPickUp)
     ItemDropCallback.EVENT.register(::onItemDrop)
     BookEditCallback.EVENT.register(::onBookEdit)

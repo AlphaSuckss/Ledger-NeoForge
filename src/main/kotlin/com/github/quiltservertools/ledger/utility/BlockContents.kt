@@ -1,7 +1,6 @@
 package com.github.quiltservertools.ledger.utility
 
 import net.minecraft.core.BlockPos
-import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.chat.MutableComponent
@@ -28,7 +27,7 @@ object BlockContents {
         for (slot in 0 until container.containerSize) {
             val stack = container.getItem(slot)
             if (stack.isEmpty) continue
-            val existing = merged.firstOrNull { ItemStack.isSameItemSameComponents(it, stack) }
+            val existing = merged.firstOrNull { ItemStack.isSameItemSameTags(it, stack) }
             if (existing != null) {
                 existing.grow(stack.count)
             } else {
@@ -46,7 +45,7 @@ object BlockContents {
             val other = getOtherChestSide(state, pos)?.let { level.getBlockEntity(it) as? Container }
             if (other != null) {
                 for (stack in containerContents(other)) {
-                    val existing = stacks.firstOrNull { ItemStack.isSameItemSameComponents(it, stack) }
+                    val existing = stacks.firstOrNull { ItemStack.isSameItemSameTags(it, stack) }
                     if (existing != null) existing.grow(stack.count) else stacks.add(stack)
                 }
             }
@@ -93,22 +92,17 @@ object BlockContents {
             return listOf("text.ledger.inspect.contents.lectern_empty".translate().setStyle(TextColorPallet.light))
         }
         val lines = mutableListOf<Component>(itemLine(book))
-        val written = book.get(DataComponents.WRITTEN_BOOK_CONTENT)
-        val writable = book.get(DataComponents.WRITABLE_BOOK_CONTENT)
-        val pages: List<String> = when {
-            written != null -> {
-                lines.add(
-                    Component.translatable(
-                        "text.ledger.inspect.contents.book_title",
-                        written.title().raw().literal().setStyle(TextColorPallet.light),
-                        written.author().literal().setStyle(TextColorPallet.light)
-                    ).setStyle(TextColorPallet.secondary)
-                )
-                written.pages().map { it.raw().string }
-            }
-            writable != null -> writable.pages().map { it.raw() }
-            else -> listOf()
+        val title = TextLogging.bookTitle(book)
+        if (title != null) {
+            lines.add(
+                Component.translatable(
+                    "text.ledger.inspect.contents.book_title",
+                    title.literal().setStyle(TextColorPallet.light),
+                    TextLogging.bookAuthor(book).literal().setStyle(TextColorPallet.light)
+                ).setStyle(TextColorPallet.secondary)
+            )
         }
+        val pages: List<String> = TextLogging.bookPages(book) ?: listOf()
         if (pages.isNotEmpty()) {
             val preview = pages.first().replace('\n', ' ').let {
                 if (it.length > PREVIEW_LENGTH) it.take(PREVIEW_LENGTH) + "..." else it

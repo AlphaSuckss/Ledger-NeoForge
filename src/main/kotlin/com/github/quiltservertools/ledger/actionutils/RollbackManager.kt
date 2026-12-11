@@ -1,5 +1,6 @@
 package com.github.quiltservertools.ledger.actionutils
 
+import com.github.quiltservertools.ledger.platform.listen
 import com.github.quiltservertools.ledger.Ledger
 import com.github.quiltservertools.ledger.actions.ActionType
 import com.github.quiltservertools.ledger.actions.ItemChangeActionType
@@ -29,9 +30,8 @@ import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.chat.MutableComponent
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
-import net.neoforged.neoforge.common.NeoForge
-import net.neoforged.neoforge.event.server.ServerStoppingEvent
-import net.neoforged.neoforge.event.tick.ServerTickEvent
+import net.minecraftforge.event.server.ServerStoppingEvent
+import net.minecraftforge.event.TickEvent
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
@@ -97,8 +97,8 @@ object RollbackManager {
     private var costActions = 0L
 
     fun register() {
-        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post::class.java) { tick(it.server) }
-        NeoForge.EVENT_BUS.addListener(ServerStoppingEvent::class.java) { stop() }
+        listen<TickEvent.ServerTickEvent> { if (it.phase == TickEvent.Phase.END) tick(it.server) }
+        listen<ServerStoppingEvent> { stop() }
         Ledger.launch {
             for (job in saves) {
                 try {

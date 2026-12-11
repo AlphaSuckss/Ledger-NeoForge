@@ -5,7 +5,7 @@ import com.github.quiltservertools.ledger.utility.DispenserSnapshot;
 import com.github.quiltservertools.ledger.utility.LoggingContext;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import net.minecraft.core.dispenser.BlockSource;
+import net.minecraft.core.BlockSource;
 import net.minecraft.core.dispenser.DispenseItemBehavior;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.DispenserBlock;
@@ -19,7 +19,7 @@ public abstract class DispenserBlockMixin {
             method = "dispenseFrom",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/core/dispenser/DispenseItemBehavior;dispense(Lnet/minecraft/core/dispenser/BlockSource;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;"
+                    target = "Lnet/minecraft/core/dispenser/DispenseItemBehavior;dispense(Lnet/minecraft/core/BlockSource;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;"
             )
     )
     private ItemStack ledgerLogDispense(DispenseItemBehavior behavior, BlockSource source, ItemStack stack, Operation<ItemStack> original) {

@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.Map;
 
 @Pseudo
-@Mixin(Contraption.class)
+@Mixin(value = Contraption.class, remap = false)
 public abstract class ContraptionMixin {
     @Shadow
     protected Map<BlockPos, StructureTemplate.StructureBlockInfo> blocks;
@@ -56,7 +56,8 @@ public abstract class ContraptionMixin {
             method = "addBlocksToWorld",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"
+                    target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z",
+                    remap = true
             ),
             require = 0
     )

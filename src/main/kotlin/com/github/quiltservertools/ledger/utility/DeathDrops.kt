@@ -11,9 +11,9 @@ import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.Mob
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
-import net.neoforged.bus.api.EventPriority
-import net.neoforged.neoforge.common.NeoForge
-import net.neoforged.neoforge.event.entity.living.LivingDropsEvent
+import net.minecraftforge.common.MinecraftForge
+import net.minecraftforge.event.entity.living.LivingDropsEvent
+import net.minecraftforge.eventbus.api.EventPriority
 import java.util.IdentityHashMap
 
 object DeathDrops {
@@ -21,7 +21,6 @@ object DeathDrops {
     private const val CHESTED = "ChestedHorse"
     private const val HAND_ITEMS = "HandItems"
     private const val ARMOR_ITEMS = "ArmorItems"
-    private const val BODY_ARMOR = "body_armor_item"
 
     private class Death {
         val actions = ArrayList<ActionType>()
@@ -32,7 +31,7 @@ object DeathDrops {
     private val dying = IdentityHashMap<LivingEntity, Death>()
 
     fun register() {
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, LivingDropsEvent::class.java) { event ->
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, LivingDropsEvent::class.java) { event ->
             val death = dying[event.entity] ?: return@addListener
             if (event.isCanceled) {
                 death.dropsLost = true
@@ -68,9 +67,8 @@ object DeathDrops {
 
     private fun strip(data: String?, entity: LivingEntity, drops: List<ItemStack>): String? {
         if (data.isNullOrEmpty()) return data
-        val registries = entity.registryAccess()
         val tag = runCatching { TagParser.parseTag(data) }.getOrNull() ?: return data
-        val remaining = drops.filter { !it.isEmpty }.map { it.save(registries) as CompoundTag }.toMutableList()
+        val remaining = drops.filter { !it.isEmpty }.map { it.save(CompoundTag()) }.toMutableList()
         val clearedSlots = entity is Mob && clearEmptiedSlots(tag, entity, remaining)
         if (remaining.isEmpty()) return if (clearedSlots) tag.toString() else data
         if (tag.getBoolean(CHESTED) && remaining.removeIf(::isChest)) {
@@ -97,16 +95,11 @@ object DeathDrops {
                 changed = true
             }
         }
-        if (tag.contains(BODY_ARMOR) && mob.getItemBySlot(EquipmentSlot.BODY).isEmpty) {
-            matches(tag.getCompound(BODY_ARMOR), remaining)
-            tag.remove(BODY_ARMOR)
-            changed = true
-        }
         return changed
     }
 
     private fun isChest(tag: CompoundTag) =
-        tag.getString("id") == Items.CHEST.builtInRegistryHolder().key().location().toString() && tag.getInt("count") == 1
+        tag.getString("id") == Items.CHEST.builtInRegistryHolder().key().location().toString() && tag.getInt("Count") == 1
 
     private fun matches(tag: CompoundTag, remaining: MutableList<CompoundTag>): Boolean {
         if (!tag.contains("id", Tag.TAG_STRING.toInt())) return false

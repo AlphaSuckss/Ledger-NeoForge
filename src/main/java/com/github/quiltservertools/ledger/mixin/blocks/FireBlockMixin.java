@@ -23,10 +23,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(FireBlock.class)
 public abstract class FireBlockMixin {
     @Inject(
-            method = "checkBurnOut",
+            method = "tryCatchFire",
+            remap = false,
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/level/Level;removeBlock(Lnet/minecraft/core/BlockPos;Z)Z"
+                    target = "Lnet/minecraft/world/level/Level;removeBlock(Lnet/minecraft/core/BlockPos;Z)Z",
+                    remap = true
             )
     )
     private void ledgerBlockBurnBreakInvoker(Level world, BlockPos pos, int spreadFactor, RandomSource random, int currentAge, Direction face, CallbackInfo ci, @Local BlockState blockState) {
@@ -36,10 +38,12 @@ public abstract class FireBlockMixin {
     }
 
     @Inject(
-            method = "checkBurnOut",
+            method = "tryCatchFire",
+            remap = false,
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"
+                    target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z",
+                    remap = true
             )
     )
     private void ledgerBlockBurnReplaceInvoker(Level world, BlockPos pos, int spreadFactor, RandomSource random, int currentAge, Direction face, CallbackInfo ci, @Local BlockState blockState) {

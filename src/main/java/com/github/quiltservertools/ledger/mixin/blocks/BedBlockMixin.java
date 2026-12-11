@@ -18,6 +18,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 
@@ -27,17 +28,17 @@ public abstract class BedBlockMixin {
     private BlockEntity oldBlockEntity = null;
 
     @Inject(method = "playerWillDestroy", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"), locals = LocalCapture.CAPTURE_FAILEXCEPTION)
-    public void storeBlockEntity(Level world, BlockPos pos, BlockState state, Player player, CallbackInfoReturnable<BlockState> cir, BedPart bedPart, BlockPos blockPos, BlockState blockState) {
+    public void storeBlockEntity(Level world, BlockPos pos, BlockState state, Player player, CallbackInfo ci, BedPart bedPart, BlockPos blockPos, BlockState blockState) {
         oldBlockEntity = world.getBlockEntity(blockPos);
     }
 
     @Inject(method = "playerWillDestroy", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z", shift = At.Shift.AFTER), locals = LocalCapture.CAPTURE_FAILEXCEPTION)
-    public void logBedBreak(Level world, BlockPos pos, BlockState state, Player player, CallbackInfoReturnable<BlockState> cir, BedPart bedPart, BlockPos blockPos, BlockState blockState) {
+    public void logBedBreak(Level world, BlockPos pos, BlockState state, Player player, CallbackInfo ci, BedPart bedPart, BlockPos blockPos, BlockState blockState) {
         if (LoggingContext.multiBlocks()) return;
         BlockBreakCallback.EVENT.invoker().breakBlock(world, blockPos, blockState, oldBlockEntity, player);
     }
 
-    @WrapOperation(method = "useWithoutItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;removeBlock(Lnet/minecraft/core/BlockPos;Z)Z"))
+    @WrapOperation(method = "use", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;removeBlock(Lnet/minecraft/core/BlockPos;Z)Z"))
     private boolean logBedExplosion(Level world, BlockPos removedPos, boolean isMoving, Operation<Boolean> original, BlockState useState, Level useWorld, BlockPos usePos, Player player) {
         BlockState removedState = world.getBlockState(removedPos);
         BlockEntity removedBlockEntity = BlockContents.snapshot(world, world.getBlockEntity(removedPos));

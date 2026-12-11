@@ -7,7 +7,7 @@ import com.github.quiltservertools.ledger.config.LedgerSettings
 import com.github.quiltservertools.ledger.database.ActionQueueService
 import com.google.common.collect.MapMaker
 import com.mojang.authlib.GameProfile
-import net.neoforged.neoforge.common.util.FakePlayer
+import net.minecraftforge.common.util.FakePlayer
 import java.lang.ref.WeakReference
 
 object FakePlayerCompat {

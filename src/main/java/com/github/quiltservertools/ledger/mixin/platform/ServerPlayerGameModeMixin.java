@@ -32,13 +32,13 @@ public abstract class ServerPlayerGameModeMixin {
             method = "destroyBlock",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/server/level/ServerPlayerGameMode;removeBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)Z"
+                    target = "Lnet/minecraft/server/level/ServerPlayerGameMode;removeBlock(Lnet/minecraft/core/BlockPos;Z)Z",
+                    remap = false
             )
     )
     private boolean ledger$afterBlockBreak(
             ServerPlayerGameMode instance,
             BlockPos pos,
-            BlockState state,
             boolean canHarvest,
             Operation<Boolean> original,
             @Local(ordinal = 0) BlockState originalState,
@@ -49,7 +49,7 @@ public abstract class ServerPlayerGameModeMixin {
         LoggingContext.setBrokenPart(LoggingContext.multiBlocks() ? MultiBlockLogging.otherPartPos(originalState, pos) : null);
         boolean removed;
         try {
-            removed = original.call(instance, pos, state, canHarvest);
+            removed = original.call(instance, pos, canHarvest);
         } finally {
             LoggingContext.setBreaker(null);
             LoggingContext.setBrokenPart(null);

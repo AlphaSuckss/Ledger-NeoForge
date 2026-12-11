@@ -3,10 +3,9 @@ package com.github.quiltservertools.ledger.mixin;
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
 import com.github.quiltservertools.ledger.utility.Sources;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.ItemInteractionResult;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.JukeboxPlayable;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.RecordItem;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,12 +16,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import static net.minecraft.world.level.block.JukeboxBlock.HAS_RECORD;
 
 
-@Mixin(JukeboxPlayable.class)
-public abstract class JukeboxPlayableComponentMixin {
+@Mixin(RecordItem.class)
+public abstract class RecordItemMixin {
 
-    @Inject(method = "tryInsertIntoJukebox", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/block/entity/JukeboxBlockEntity;setTheItem(Lnet/minecraft/world/item/ItemStack;)V"))
-    private static void ledgerPlayerInsertMusicDisc(Level world, BlockPos pos, ItemStack itemStack, Player player, CallbackInfoReturnable<ItemInteractionResult> cir) {
+    @Inject(method = "useOn", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/level/block/entity/JukeboxBlockEntity;setFirstItem(Lnet/minecraft/world/item/ItemStack;)V"))
+    private void ledgerPlayerInsertMusicDisc(UseOnContext context, CallbackInfoReturnable<InteractionResult> cir) {
+        Level world = context.getLevel();
+        BlockPos pos = context.getClickedPos();
         BlockState blockState = world.getBlockState(pos);
 
         BlockChangeCallback.EVENT.invoker().changeBlock(
@@ -33,6 +34,6 @@ public abstract class JukeboxPlayableComponentMixin {
                 null,
                 world.getBlockEntity(pos),
                 Sources.INTERACT,
-                player);
+                context.getPlayer());
     }
 }

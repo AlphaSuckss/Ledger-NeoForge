@@ -39,7 +39,7 @@ object FtbChunksClaims {
         claimed.forEach { chunk ->
             val team = chunk.teamData?.team ?: return@forEach
             if (team.id in matching) {
-                result.getOrPut(chunk.pos.dimension().location()) { HashSet() }.add(chunk.pos.chunkPos())
+                result.getOrPut(chunk.pos.dimension().location()) { HashSet() }.add(chunk.pos.chunkPos)
             }
         }
         return result

@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.compat.create;
 
 import com.github.quiltservertools.ledger.compat.create.CreateCompat;
+import com.simibubi.create.foundation.blockEntity.SmartBlockEntityTicker;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -12,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Pseudo
-@Mixin(targets = "com.simibubi.create.foundation.blockEntity.SmartBlockEntityTicker")
+@Mixin(SmartBlockEntityTicker.class)
 public abstract class SmartBlockEntityTickerMixin {
     @Inject(method = "tick", at = @At("HEAD"), require = 0)
     private void ledger$pushMachine(Level level, BlockPos pos, BlockState state, BlockEntity blockEntity, CallbackInfo ci) {

@@ -7,7 +7,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -18,19 +17,19 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-@Mixin(targets = "net/minecraft/core/dispenser/DispenseItemBehavior$7")
+@Mixin(targets = "net/minecraft/core/dispenser/DispenseItemBehavior$17")
 public abstract class BucketDispenserBehaviorMixin extends DefaultDispenseItemBehavior {
 
     @WrapOperation(
             method = "execute",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/level/block/BucketPickup;pickupBlock(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/item/ItemStack;"
+                    target = "Lnet/minecraft/world/level/block/BucketPickup;pickupBlock(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/item/ItemStack;"
             )
     )
-    private ItemStack logFluidPickup(BucketPickup pickup, Player player, LevelAccessor access, BlockPos pos, BlockState blockState, Operation<ItemStack> original) {
+    private ItemStack logFluidPickup(BucketPickup pickup, LevelAccessor access, BlockPos pos, BlockState blockState, Operation<ItemStack> original) {
         BlockEntity oldBlockEntity = access.getBlockEntity(pos);
-        ItemStack result = original.call(pickup, player, access, pos, blockState);
+        ItemStack result = original.call(pickup, access, pos, blockState);
         if (!result.isEmpty() && access instanceof Level world) {
             BlockState newState = world.getBlockState(pos);
             if (blockState.liquid() || blockState.is(Blocks.POWDER_SNOW) || newState.isAir()) {

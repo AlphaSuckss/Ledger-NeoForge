@@ -2,38 +2,74 @@ package com.github.quiltservertools.ledger.network
 
 import com.github.quiltservertools.ledger.config.NetworkingSpec
 import com.github.quiltservertools.ledger.config.config
+import com.github.quiltservertools.ledger.network.packet.LedgerPayload
 import com.github.quiltservertools.ledger.network.packet.action.ActionS2CPacket
 import com.github.quiltservertools.ledger.network.packet.handshake.HandshakeChannel
+import com.github.quiltservertools.ledger.network.packet.receiver.HandshakeC2SPacket
 import com.github.quiltservertools.ledger.network.packet.receiver.InspectC2SPacket
 import com.github.quiltservertools.ledger.network.packet.receiver.PurgeC2SPacket
 import com.github.quiltservertools.ledger.network.packet.receiver.RollbackC2SPacket
 import com.github.quiltservertools.ledger.network.packet.receiver.SearchC2SPacket
 import com.github.quiltservertools.ledger.network.packet.response.ResponseS2CPacket
+import io.netty.buffer.Unpooled
+import net.minecraft.network.FriendlyByteBuf
+import net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket
+import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerPlayer
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
+import net.minecraftforge.network.NetworkEvent
+import net.minecraftforge.network.NetworkRegistry
+import java.util.function.Consumer
 
 object Networking {
     private var networkedPlayers = mutableSetOf<ServerPlayer>()
     const val PROTOCOL_VERSION = 3
 
-    internal fun registerPayloads(event: RegisterPayloadHandlersEvent) {
-        val registrar = event.registrar(PROTOCOL_VERSION.toString()).optional()
+    fun interface PayloadHandler<T> {
+        fun handle(payload: T, player: ServerPlayer)
+    }
 
-        registrar.playToClient(ActionS2CPacket.ID, ActionS2CPacket.CODEC) { _, _ -> }
-        registrar.playToClient(ResponseS2CPacket.ID, ResponseS2CPacket.CODEC) { _, _ -> }
+    private class Receiver<T : LedgerPayload>(
+        private val reader: FriendlyByteBuf.Reader<T>,
+        private val handler: PayloadHandler<T>
+    ) : Consumer<NetworkEvent.ClientCustomPayloadEvent> {
+        override fun accept(event: NetworkEvent.ClientCustomPayloadEvent) {
+            val context = event.source.get()
+            val player = context.sender ?: return
+            val payload = reader.apply(event.payload ?: return)
+            context.enqueueWork { handler.handle(payload, player) }
+            context.packetHandled = true
+        }
+    }
+
+    internal fun register() {
+        channel(ActionS2CPacket.ID, null)
+        channel(ResponseS2CPacket.ID, null)
 
         if (config[NetworkingSpec.networking]) {
-            registrar.playBidirectional(HandshakeChannel.ID, HandshakeChannel.CODEC, HandshakeChannel)
+            channel(HandshakeChannel.ID, Receiver(HandshakeChannel.READER, HandshakeC2SPacket))
+            channel(InspectC2SPacket.ID, Receiver(InspectC2SPacket.READER, InspectC2SPacket))
+            channel(SearchC2SPacket.ID, Receiver(SearchC2SPacket.READER, SearchC2SPacket))
+            channel(RollbackC2SPacket.ID, Receiver(RollbackC2SPacket.READER, RollbackC2SPacket))
+            channel(PurgeC2SPacket.ID, Receiver(PurgeC2SPacket.READER, PurgeC2SPacket))
         } else {
-            registrar.playToClient(HandshakeChannel.ID, HandshakeChannel.CODEC) { _, _ -> }
+            channel(HandshakeChannel.ID, null)
         }
+    }
 
-        if (config[NetworkingSpec.networking]) {
-            registrar.playToServer(InspectC2SPacket.ID, InspectC2SPacket.CODEC, InspectC2SPacket)
-            registrar.playToServer(SearchC2SPacket.ID, SearchC2SPacket.CODEC, SearchC2SPacket)
-            registrar.playToServer(RollbackC2SPacket.ID, RollbackC2SPacket.CODEC, RollbackC2SPacket)
-            registrar.playToServer(PurgeC2SPacket.ID, PurgeC2SPacket.CODEC, PurgeC2SPacket)
-        }
+    private fun channel(id: ResourceLocation, receiver: Receiver<*>?) {
+        val version = PROTOCOL_VERSION.toString()
+        val channel = NetworkRegistry.ChannelBuilder.named(id)
+            .networkProtocolVersion { version }
+            .clientAcceptedVersions(NetworkRegistry.acceptMissingOr(version))
+            .serverAcceptedVersions(NetworkRegistry.acceptMissingOr(version))
+            .eventNetworkChannel()
+        if (receiver != null) channel.addListener(receiver)
+    }
+
+    fun send(player: ServerPlayer, payload: LedgerPayload) {
+        val buf = FriendlyByteBuf(Unpooled.buffer())
+        payload.write(buf)
+        player.connection.send(ClientboundCustomPayloadPacket(payload.id(), buf))
     }
 
     fun ServerPlayer.hasNetworking() = networkedPlayers.contains(this)

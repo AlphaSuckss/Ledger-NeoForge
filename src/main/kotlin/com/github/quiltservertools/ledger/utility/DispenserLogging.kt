@@ -4,11 +4,12 @@ import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback
 import com.github.quiltservertools.ledger.callbacks.ItemInsertCallback
 import com.github.quiltservertools.ledger.callbacks.ItemRemoveCallback
 import net.minecraft.core.BlockPos
-import net.minecraft.core.dispenser.BlockSource
+import net.minecraft.core.BlockSource
 import net.minecraft.world.Container
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.block.DispenserBlock
 import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.world.level.block.entity.DispenserBlockEntity
 import net.minecraft.world.level.block.state.BlockState
 
 class DispenserSnapshot(
@@ -27,7 +28,7 @@ object DispenserLogging {
             var stack = container.getItem(slot)
             if (replace != null && stack === replace) stack = replacement ?: ItemStack.EMPTY
             if (stack.isEmpty) continue
-            val key = ItemData(stack.item, stack.componentsPatch)
+            val key = ItemData(stack)
             counts.merge(key, stack.count, Int::plus)
             prototypes.putIfAbsent(key, stack.copyWithCount(1))
         }
@@ -36,18 +37,18 @@ object DispenserLogging {
 
     @JvmStatic
     fun before(source: BlockSource): DispenserSnapshot {
-        val (counts, prototypes) = count(source.blockEntity(), null, null)
-        val front = source.pos().relative(source.state().getValue(DispenserBlock.FACING))
-        val frontState = source.level().getBlockState(front)
-        val frontEntity = if (frontState.hasBlockEntity()) source.level().getBlockEntity(front) else null
+        val (counts, prototypes) = count(source.getEntity<DispenserBlockEntity>(), null, null)
+        val front = source.pos.relative(source.blockState.getValue(DispenserBlock.FACING))
+        val frontState = source.level.getBlockState(front)
+        val frontEntity = if (frontState.hasBlockEntity()) source.level.getBlockEntity(front) else null
         return DispenserSnapshot(counts, prototypes, front, frontState, frontEntity)
     }
 
     @JvmStatic
     fun after(source: BlockSource, snapshot: DispenserSnapshot, dispensed: ItemStack, result: ItemStack, frontHandled: Boolean) {
-        val level = source.level()
-        val pos = source.pos()
-        val (counts, prototypes) = count(source.blockEntity(), dispensed, result)
+        val level = source.level
+        val pos = source.pos
+        val (counts, prototypes) = count(source.getEntity<DispenserBlockEntity>(), dispensed, result)
 
         for (key in snapshot.contents.keys + counts.keys) {
             val difference = (counts[key] ?: 0) - (snapshot.contents[key] ?: 0)

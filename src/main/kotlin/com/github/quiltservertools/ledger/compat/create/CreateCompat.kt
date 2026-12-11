@@ -18,7 +18,7 @@ import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.LiquidBlock
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.state.BlockState
-import net.neoforged.neoforge.common.util.FakePlayer
+import net.minecraftforge.common.util.FakePlayer
 
 object CreateCompat {
     const val SOURCE = "create"
@@ -130,7 +130,7 @@ object CreateCompat {
     @JvmStatic
     fun snapshot(level: Level, pos: BlockPos): BlockSnapshot? {
         if (level.isClientSide || !enabled()) return null
-        val tag = level.getBlockEntity(pos)?.saveWithoutMetadata(level.registryAccess())
+        val tag = level.getBlockEntity(pos)?.saveWithoutMetadata()
         return BlockSnapshot(pos.immutable(), level.getBlockState(pos), tag)
     }
 
@@ -183,7 +183,7 @@ object CreateCompat {
         }
         action.objectState = NbtUtils.blockStateString(state)
         action.oldObjectState = NbtUtils.blockStateString(oldState)
-        action.extraData = (tag ?: level.getBlockEntity(pos)?.saveWithoutMetadata(level.registryAccess()))?.asString
+        action.extraData = (tag ?: level.getBlockEntity(pos)?.saveWithoutMetadata())?.asString
         return action
     }
 

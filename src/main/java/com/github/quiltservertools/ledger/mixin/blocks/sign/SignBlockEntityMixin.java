@@ -4,7 +4,6 @@ import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -34,11 +33,10 @@ public abstract class SignBlockEntityMixin {
             Operation<Boolean> original
     ) {
         Level world = instance.getLevel();
-        RegistryAccess registryManager = world.registryAccess();
         BlockPos pos = instance.getBlockPos();
         BlockState state = instance.getBlockState();
 
-        @Nullable BlockEntity oldSignEntity = BlockEntity.loadStatic(pos, state, instance.saveWithId(registryManager), registryManager);
+        @Nullable BlockEntity oldSignEntity = BlockEntity.loadStatic(pos, state, instance.saveWithId());
 
         boolean result = original.call(instance, textChanger, front);
         if (result && oldSignEntity != null) {

@@ -1,13 +1,15 @@
 package com.github.quiltservertools.ledger.utility
 
 import net.minecraft.core.HolderLookup
-import net.minecraft.core.component.DataComponents
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.NbtOps
+import net.minecraft.nbt.Tag
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.chat.MutableComponent
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.WritableBookItem
+import net.minecraft.world.item.WrittenBookItem
 import net.minecraft.world.level.block.entity.SignText
 
 private const val SNIPPET_LENGTH = 40
@@ -18,10 +20,8 @@ private const val BACK_TEXT = "back_text"
 object TextLogging {
     fun signLines(tag: CompoundTag?, key: String, registries: HolderLookup.Provider): List<String> {
         if (tag == null || !tag.contains(key)) return emptyList()
-        val text = SignText.DIRECT_CODEC.parse(
-            registries.createSerializationContext(NbtOps.INSTANCE),
-            tag.getCompound(key)
-        ).result().orElse(null) ?: return emptyList()
+        val text = SignText.DIRECT_CODEC.parse(NbtOps.INSTANCE, tag.getCompound(key))
+            .result().orElse(null) ?: return emptyList()
         return text.getMessages(false).map { it.string }
     }
 
@@ -41,16 +41,29 @@ object TextLogging {
             .setStyle(TextColorPallet.secondaryVariant)
     }
 
-    fun bookTitle(stack: ItemStack): String? = stack.get(DataComponents.WRITTEN_BOOK_CONTENT)?.title()?.raw()
+    private const val TITLE = "title"
+    private const val AUTHOR = "author"
+    private const val PAGES = "pages"
 
-    fun bookPages(stack: ItemStack): List<String>? {
-        stack.get(DataComponents.WRITABLE_BOOK_CONTENT)?.let { content ->
-            return content.pages().map { it.raw() }
+    fun bookTitle(stack: ItemStack): String? {
+        if (stack.item !is WrittenBookItem) return null
+        val tag = stack.tag ?: return null
+        return if (tag.contains(TITLE, Tag.TAG_STRING.toInt())) tag.getString(TITLE) else null
+    }
+
+    fun bookAuthor(stack: ItemStack): String = stack.tag?.getString(AUTHOR) ?: ""
+
+    private fun rawPages(stack: ItemStack): List<String> {
+        val list = stack.tag?.getList(PAGES, Tag.TAG_STRING.toInt()) ?: return emptyList()
+        return (0 until list.size).map { list.getString(it) }
+    }
+
+    fun bookPages(stack: ItemStack): List<String>? = when (stack.item) {
+        is WritableBookItem -> rawPages(stack)
+        is WrittenBookItem -> rawPages(stack).map { page ->
+            runCatching { Component.Serializer.fromJson(page)?.string }.getOrNull() ?: page
         }
-        stack.get(DataComponents.WRITTEN_BOOK_CONTENT)?.let { content ->
-            return content.pages().map { it.raw().string }
-        }
-        return null
+        else -> null
     }
 
     fun snippet(text: String?): String {

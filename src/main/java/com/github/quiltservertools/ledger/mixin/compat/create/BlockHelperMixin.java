@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.function.Consumer;
 
 @Pseudo
-@Mixin(targets = "com.simibubi.create.foundation.utility.BlockHelper")
+@Mixin(targets = "com.simibubi.create.foundation.utility.BlockHelper", remap = false)
 public abstract class BlockHelperMixin {
     @Inject(method = "destroyBlockAs", at = @At("HEAD"), require = 0)
     private static void ledger$snapshotDestroyed(

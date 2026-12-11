@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
-@Mixin(targets = "com.simibubi.create.content.kinetics.deployer.DeployerHandler")
+@Mixin(targets = "com.simibubi.create.content.kinetics.deployer.DeployerHandler", remap = false)
 public abstract class DeployerHandlerMixin {
     @Inject(method = "tryHarvestBlock", at = @At("HEAD"), require = 0)
     private static void ledger$snapshotHarvested(

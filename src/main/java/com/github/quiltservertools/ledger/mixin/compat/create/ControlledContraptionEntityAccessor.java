@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Pseudo
-@Mixin(ControlledContraptionEntity.class)
+@Mixin(value = ControlledContraptionEntity.class, remap = false)
 public interface ControlledContraptionEntityAccessor {
     @Accessor("controllerPos")
     BlockPos ledger$getControllerPos();

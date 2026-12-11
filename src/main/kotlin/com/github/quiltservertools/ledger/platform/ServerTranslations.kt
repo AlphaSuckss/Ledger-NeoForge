@@ -10,7 +10,7 @@ import net.minecraft.network.chat.MutableComponent
 import net.minecraft.network.chat.Style
 import net.minecraft.network.chat.contents.TranslatableContents
 import net.minecraft.server.level.ServerPlayer
-import net.neoforged.fml.ModList
+import net.minecraftforge.fml.ModList
 import java.nio.file.Files
 import kotlin.io.path.extension
 import kotlin.io.path.inputStream
@@ -43,7 +43,7 @@ object ServerTranslations {
     @JvmStatic
     fun translate(message: Component, player: ServerPlayer): Component {
         if (keys.isEmpty() || !hasLedgerText(message)) return message
-        val language = player.clientInformation().language().lowercase()
+        val language = player.language.lowercase()
         val fallback = languages[DEFAULT_LANGUAGE].orEmpty()
         val table = languages[language] ?: languages.entries.firstOrNull {
             it.key.substringBefore('_') == language.substringBefore('_')

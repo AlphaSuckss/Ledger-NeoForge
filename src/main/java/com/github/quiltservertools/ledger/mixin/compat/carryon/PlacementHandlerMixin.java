@@ -21,13 +21,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.function.BiFunction;
 
 @Pseudo
-@Mixin(targets = "tschipp.carryon.common.carry.PlacementHandler")
+@Mixin(targets = "tschipp.carryon.common.carry.PlacementHandler", remap = false)
 public abstract class PlacementHandlerMixin {
     @WrapOperation(
             method = "tryPlaceBlock",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/level/Level;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z"
+                    target = "Lnet/minecraft/world/level/Level;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z",
+                    remap = true
             ),
             require = 0
     )
@@ -63,7 +64,8 @@ public abstract class PlacementHandlerMixin {
             method = "tryPlaceEntity",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/entity/Entity;setPos(Lnet/minecraft/world/phys/Vec3;)V"
+                    target = "Lnet/minecraft/world/entity/Entity;setPos(Lnet/minecraft/world/phys/Vec3;)V",
+                    remap = true
             ),
             require = 0
     )
