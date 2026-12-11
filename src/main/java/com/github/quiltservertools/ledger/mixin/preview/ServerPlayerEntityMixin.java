@@ -6,7 +6,6 @@ import com.github.quiltservertools.ledger.utility.HandlerWithContext;
 import com.llamalad7.mixinextras.sugar.Local;
 import kotlin.Pair;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.NonNullList;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -32,10 +31,10 @@ public abstract class ServerPlayerEntityMixin {
             method = "sendInitialData",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/network/protocol/game/ClientboundContainerSetContentPacket;<init>(IILnet/minecraft/core/NonNullList;Lnet/minecraft/world/item/ItemStack;)V"
+                    target = "Lnet/minecraft/network/protocol/game/ClientboundContainerSetContentPacket;<init>(IILjava/util/List;Lnet/minecraft/world/item/ItemStack;)V"
             ), index = 2
     )
-    private NonNullList<ItemStack> modifyStacks(NonNullList<ItemStack> stacks, @Local(argsOnly = true) AbstractContainerMenu handler) {
+    private List<ItemStack> modifyStacks(List<ItemStack> stacks, @Local(argsOnly = true) AbstractContainerMenu handler) {
         BlockPos pos = ((HandlerWithContext) handler).getPos();
         if (pos == null) return stacks;
         Preview preview = Ledger.previewCache.get(this$0.getUUID());

@@ -3,8 +3,10 @@ package com.github.quiltservertools.ledger.actions
 import com.github.quiltservertools.ledger.utility.NbtUtils
 import com.github.quiltservertools.ledger.utility.TextColorPallet
 import com.github.quiltservertools.ledger.utility.UUID
+import com.github.quiltservertools.ledger.utility.getUuidOrNull
 import com.github.quiltservertools.ledger.utility.getWorld
 import com.github.quiltservertools.ledger.utility.literal
+import com.github.quiltservertools.ledger.utility.readValues
 import net.minecraft.Util
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.core.registries.BuiltInRegistries
@@ -16,14 +18,13 @@ import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.entity.item.ItemEntity
 import net.minecraft.world.item.BlockItem
-import net.minecraft.world.item.ItemNameBlockItem
 
 open class ItemPickUpActionType : AbstractActionType() {
     override val identifier = "item-pick-up"
 
     override fun getTranslationType(): String {
-        val item = BuiltInRegistries.ITEM.get(objectIdentifier)
-        return if (item is BlockItem && item !is ItemNameBlockItem) {
+        val item = BuiltInRegistries.ITEM.getValue(objectIdentifier)
+        return if (item is BlockItem && item.descriptionId.startsWith("block.")) {
             "block"
         } else {
             "item"
@@ -48,10 +49,7 @@ open class ItemPickUpActionType : AbstractActionType() {
             )
         ).setStyle(TextColorPallet.secondaryVariant).withStyle {
             it.withHoverEvent(
-                HoverEvent(
-                    HoverEvent.Action.SHOW_ITEM,
-                    HoverEvent.ItemStackInfo(stack)
-                )
+                HoverEvent.ShowItem(stack)
             )
         }
     }
@@ -59,13 +57,13 @@ open class ItemPickUpActionType : AbstractActionType() {
     override fun rollback(server: MinecraftServer): Boolean {
         val world = server.getWorld(world)
 
-        val oldEntity = TagParser.parseTag(oldObjectState)
-        val uuid = oldEntity!!.getUUID(UUID) ?: return false
+        val oldEntity = TagParser.parseCompoundFully(oldObjectState)
+        val uuid = oldEntity.getUuidOrNull(UUID) ?: return false
         val entity = world?.getEntity(uuid)
 
         if (entity == null) {
             val entity = ItemEntity(EntityType.ITEM, world)
-            entity.load(oldEntity)
+            readValues("ledger:rollback:item-pick-up@$pos", server.registryAccess(), oldEntity) { entity.load(it) }
             world?.addFreshEntity(entity)
         }
         return true
@@ -74,8 +72,8 @@ open class ItemPickUpActionType : AbstractActionType() {
     override fun restore(server: MinecraftServer): Boolean {
         val world = server.getWorld(world)
 
-        val oldEntity = TagParser.parseTag(oldObjectState)
-        val uuid = oldEntity!!.getUUID(UUID) ?: return false
+        val oldEntity = TagParser.parseCompoundFully(oldObjectState)
+        val uuid = oldEntity.getUuidOrNull(UUID) ?: return false
         val entity = world?.getEntity(uuid)
 
         if (entity != null) {

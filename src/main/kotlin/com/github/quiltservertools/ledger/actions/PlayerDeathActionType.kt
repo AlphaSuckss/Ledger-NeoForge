@@ -15,17 +15,17 @@ class PlayerDeathActionType : AbstractActionType() {
     override fun getTranslationType() = "entity"
 
     override fun getObjectMessage(source: CommandSourceStack): Component {
-        val tag = extraData?.let { runCatching { TagParser.parseTag(it) }.getOrNull() } ?: CompoundTag()
+        val tag = extraData?.let { runCatching { TagParser.parseCompoundFully(it) }.getOrNull() } ?: CompoundTag()
         val name: Component = when {
-            tag.contains(KILLER) -> tag.getString(KILLER).literal()
-            tag.getBoolean(BY_ENTITY) -> Component.translatable(Util.makeDescriptionId(getTranslationType(), objectIdentifier))
+            tag.contains(KILLER) -> tag.getStringOr(KILLER, "").literal()
+            tag.getBooleanOr(BY_ENTITY, false) -> Component.translatable(Util.makeDescriptionId(getTranslationType(), objectIdentifier))
             else -> objectIdentifier.path.literal()
         }
         val hover = Component.literal("")
-        if (tag.contains(MESSAGE)) hover.append(tag.getString(MESSAGE)).append("\n")
-        hover.append(tag.getString(CAUSE).ifEmpty { objectIdentifier.toString() })
+        if (tag.contains(MESSAGE)) hover.append(tag.getStringOr(MESSAGE, "")).append("\n")
+        hover.append(tag.getStringOr(CAUSE, "").ifEmpty { objectIdentifier.toString() })
         return Component.literal("").append(name).setStyle(TextColorPallet.secondaryVariant).withStyle {
-            it.withHoverEvent(HoverEvent(HoverEvent.Action.SHOW_TEXT, hover))
+            it.withHoverEvent(HoverEvent.ShowText(hover))
         }
     }
 

@@ -40,7 +40,7 @@ private fun onKill(
 ) {
     if (entity is Player) return
 
-    val owner = (entity as? OwnableEntity)?.ownerUUID
+    val owner = (entity as? OwnableEntity)?.ownerReference?.uuid
     val action = if (owner != null && LedgerSettings.flag(ActionsSpec.trackPetDeaths)) {
         ActionFactory.entityLostAction(world, pos, entity, source, owner)
     } else if (LedgerSettings.flag(ActionsSpec.trackMobKills)) {

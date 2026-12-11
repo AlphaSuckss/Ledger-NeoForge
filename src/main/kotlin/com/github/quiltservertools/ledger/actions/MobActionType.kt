@@ -2,6 +2,8 @@ package com.github.quiltservertools.ledger.actions
 
 import com.github.quiltservertools.ledger.actionutils.Preview
 import com.github.quiltservertools.ledger.utility.UUID
+import com.github.quiltservertools.ledger.utility.getUuidOrNull
+import com.github.quiltservertools.ledger.utility.readValues
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.CompoundTag
@@ -11,6 +13,7 @@ import net.minecraft.server.level.ServerEntity
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.EntitySpawnReason
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.phys.Vec3
 
@@ -18,18 +21,18 @@ interface MobActionType : ActionType
 
 internal object MobActions {
     private fun parse(data: String?): CompoundTag? =
-        data?.let { runCatching { TagParser.parseTag(it) }.getOrNull() }
+        data?.let { runCatching { TagParser.parseCompoundFully(it) }.getOrNull() }
 
     private fun findEntity(world: ServerLevel, tag: CompoundTag): Entity? =
-        if (tag.hasUUID(UUID)) world.getEntity(tag.getUUID(UUID)) else null
+        tag.getUuidOrNull(UUID)?.let { world.getEntity(it) }
 
     private fun create(world: ServerLevel, pos: BlockPos, type: ResourceLocation, data: String?): Entity? {
-        if (pos.y < world.minBuildHeight) return null
+        if (pos.y < world.minY) return null
         val tag = parse(data) ?: return null
         if (findEntity(world, tag)?.isAlive == true) return null
         val entityType = BuiltInRegistries.ENTITY_TYPE.getOptional(type).orElse(null) ?: return null
-        val entity = entityType.create(world) ?: return null
-        entity.load(tag)
+        val entity = entityType.create(world, EntitySpawnReason.COMMAND) ?: return null
+        readValues("ledger:mob@$pos", world.registryAccess(), tag) { entity.load(it) }
         reset(entity)
         return entity
     }
@@ -37,7 +40,7 @@ internal object MobActions {
     private fun reset(entity: Entity) {
         entity.deltaMovement = Vec3.ZERO
         entity.remainingFireTicks = 0
-        entity.fallDistance = 0f
+        entity.fallDistance = 0.0
         entity.airSupply = entity.maxAirSupply
         if (entity is LivingEntity) {
             entity.health = entity.maxHealth
@@ -64,7 +67,7 @@ internal object MobActions {
     fun previewSpawn(preview: Preview, player: ServerPlayer, world: ServerLevel?, pos: BlockPos, type: ResourceLocation, data: String?) {
         if (world == null) return
         val entity = create(world, pos, type, data) ?: return
-        val entityTrackerEntry = ServerEntity(world, entity, 1, false) { }
+        val entityTrackerEntry = ServerEntity(world, entity, 1, false, { }, { _, _ -> })
         entityTrackerEntry.addPairing(player)
         preview.spawnedEntityTrackers.add(entityTrackerEntry)
     }
@@ -73,7 +76,7 @@ internal object MobActions {
         if (world == null) return
         val tag = parse(data) ?: return
         val entity = findEntity(world, tag) ?: return
-        val entityTrackerEntry = ServerEntity(world, entity, 1, false) { }
+        val entityTrackerEntry = ServerEntity(world, entity, 1, false, { }, { _, _ -> })
         entityTrackerEntry.removePairing(player)
         preview.removedEntityTrackers.add(entityTrackerEntry)
     }
