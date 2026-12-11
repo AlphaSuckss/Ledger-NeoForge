@@ -33,7 +33,7 @@ public interface CauldronBehaviorMixin {
         ledgerLogFillCauldron(world, pos, world.getBlockState(pos), state, player);
     }
 
-    @Inject(method = "lambda$bootStrap$11", at = @At(value = "INVOKE",
+    @Inject(method = "lambda$bootStrap$5", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/Level;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z",
             shift = At.Shift.AFTER))
     private static void ledgerLogBottleFillWaterCauldron(BlockState state, Level world, BlockPos pos,
@@ -41,7 +41,7 @@ public interface CauldronBehaviorMixin {
         ledgerLogFillCauldron(world, pos, state, world.getBlockState(pos), player);
     }
 
-    @Inject(method = "lambda$bootStrap$7", at = @At(value = "INVOKE",
+    @Inject(method = "lambda$bootStrap$1", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/Level;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z",
             shift = At.Shift.AFTER))
     private static void ledgerLogBottleFillEmptyCauldron(BlockState state, Level world, BlockPos pos,

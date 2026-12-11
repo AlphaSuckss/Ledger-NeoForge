@@ -4,7 +4,7 @@ import com.github.quiltservertools.ledger.config.util.IdentifierMixin
 import com.uchuhimo.konf.Config
 import com.uchuhimo.konf.source.toml
 import net.minecraft.resources.ResourceLocation
-import net.neoforged.fml.loading.FMLPaths
+import net.minecraftforge.fml.loading.FMLPaths
 
 const val CONFIG_PATH = "ledger.toml"
 
