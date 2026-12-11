@@ -39,6 +39,8 @@ object Sources {
     const val LAVA = "lava"
     const val PISTON = "piston"
     const val DISPENSER = "dispenser"
+    const val WAX = "wax"
+    const val REANIMATE = "reanimate"
     const val UNKNOWN = "unknown"
 
     val EXPLOSIONS: Set<String> = setOf(

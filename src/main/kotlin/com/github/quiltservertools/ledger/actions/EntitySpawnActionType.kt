@@ -11,10 +11,10 @@ class EntitySpawnActionType : AbstractActionType(), MobActionType {
     override fun getTranslationType() = "entity"
 
     override fun previewRollback(preview: Preview, player: ServerPlayer) =
-        MobActions.previewRemove(preview, player, player.server.getWorld(world), extraData)
+        MobActions.previewRemove(preview, player, player.level().server.getWorld(world), extraData)
 
     override fun previewRestore(preview: Preview, player: ServerPlayer) =
-        MobActions.previewSpawn(preview, player, player.server.getWorld(world), pos, objectIdentifier, extraData)
+        MobActions.previewSpawn(preview, player, player.level().server.getWorld(world), pos, objectIdentifier, extraData)
 
     override fun rollback(server: MinecraftServer): Boolean =
         MobActions.remove(server.getWorld(world), extraData)

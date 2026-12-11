@@ -28,7 +28,7 @@ import net.minecraft.commands.Commands
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Vec3i
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.level.levelgen.structure.BoundingBox
 import java.time.Instant
 import java.util.*
@@ -79,7 +79,7 @@ object SearchParamArgument {
     @Suppress("UNCHECKED_CAST")
     fun get(input: String, source: CommandSourceStack): ActionSearchParams {
         val reader = StringReader(input)
-        val result = HashMultimap.create<String, Any>()
+        val result = HashMultimap.create<String, Any?>()
         val filters = mutableListOf<Negatable<FilterWords.Filter>>()
         while (reader.canRead()) {
             reader.skipWhitespace()
@@ -118,15 +118,15 @@ object SearchParamArgument {
                         BlockPos.containing(source.position).subtract(Vec3i(range, range, range)),
                         BlockPos.containing(source.position).offset(Vec3i(range, range, range))
                     )
-                    val world = Negatable.allow(source.level.dimension().location())
+                    val world = Negatable.allow(source.level.dimension().identifier())
                     if (builder.worlds == null) builder.worlds = mutableSetOf(world) else builder.worlds!!.add(world)
                 }
                 "world" -> {
-                    val world = value as Negatable<ResourceLocation>
+                    val world = value as Negatable<Identifier>
                     if (builder.worlds == null) builder.worlds = mutableSetOf(world) else builder.worlds!!.add(world)
                 }
                 "object" -> {
-                    val objectIds = (value as Negatable<List<ResourceLocation>>).property.map {
+                    val objectIds = (value as Negatable<List<Identifier>>).property.map {
                         if (value.allowed) Negatable.allow(it) else Negatable.deny(it)
                     }.toMutableSet()
 

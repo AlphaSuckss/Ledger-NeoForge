@@ -1,35 +1,39 @@
 package com.github.quiltservertools.ledger.mixin;
 
 import com.github.quiltservertools.ledger.callbacks.EntityModifyCallback;
+import com.github.quiltservertools.ledger.utility.NbtUtilsKt;
 import com.github.quiltservertools.ledger.utility.Sources;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.llamalad7.mixinextras.sugar.Local;
-import net.minecraft.core.BlockPos;
+import com.llamalad7.mixinextras.sugar.Share;
+import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.animal.Sheep;
-import net.minecraft.world.entity.animal.SnowGolem;
+import net.minecraft.world.entity.animal.golem.CopperGolem;
+import net.minecraft.world.entity.animal.golem.SnowGolem;
+import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShearsItem;
-import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.common.IShearable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-
-import java.util.List;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ShearsItem.class)
 public abstract class ShearsItemMixin {
-    @WrapOperation(method = "interactLivingEntity", at = @At(value = "INVOKE", target = "Lnet/neoforged/neoforge/common/IShearable;onSheared(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Ljava/util/List;"))
-    private List<ItemStack> ledgerLogShear(IShearable target, Player player, ItemStack item, Level level, BlockPos pos, Operation<List<ItemStack>> original, @Local(argsOnly = true) LivingEntity entity) {
-        if (level.isClientSide || !(entity instanceof Sheep || entity instanceof SnowGolem)) {
-            return original.call(target, player, item, level, pos);
+    @Inject(method = "interactLivingEntity", at = @At(value = "INVOKE", target = "Lnet/minecraftforge/common/IForgeShearable;onSheared(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;I)Ljava/util/List;"), require = 0)
+    private void ledgerSnapshotShear(ItemStack stack, Player player, LivingEntity entity, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir, @Share("ledgerOldTags") LocalRef<CompoundTag> oldTags) {
+        if (!entity.level().isClientSide() && (entity instanceof Sheep || entity instanceof SnowGolem || entity instanceof CopperGolem)) {
+            oldTags.set(NbtUtilsKt.saveTag(entity));
         }
-        CompoundTag oldEntityTags = entity.saveWithoutId(new CompoundTag());
-        List<ItemStack> drops = original.call(target, player, item, level, pos);
-        EntityModifyCallback.EVENT.invoker().modify(player.level(), entity.blockPosition(), oldEntityTags, entity, null, player, Sources.SHEAR);
-        return drops;
+    }
+
+    @Inject(method = "interactLivingEntity", at = @At(value = "INVOKE", target = "Lnet/minecraftforge/common/IForgeShearable;onSheared(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;I)Ljava/util/List;", shift = At.Shift.AFTER), require = 0)
+    private void ledgerLogShear(ItemStack stack, Player player, LivingEntity entity, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir, @Share("ledgerOldTags") LocalRef<CompoundTag> oldTags) {
+        CompoundTag old = oldTags.get();
+        if (old != null) {
+            EntityModifyCallback.EVENT.invoker().modify(player.level(), entity.blockPosition(), old, entity, null, player, Sources.SHEAR);
+        }
     }
 }

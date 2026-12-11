@@ -12,7 +12,6 @@ import com.github.quiltservertools.ledger.platform.PlayerBlockBreakCallback
 import com.github.quiltservertools.ledger.utility.LoggingContext
 import com.github.quiltservertools.ledger.utility.inspectBlock
 import com.github.quiltservertools.ledger.utility.isInspecting
-import kotlinx.coroutines.launch
 import net.minecraft.core.BlockPos
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket
 import net.minecraft.server.level.ServerPlayer
@@ -25,16 +24,18 @@ import net.minecraft.world.item.context.BlockPlaceContext
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.state.BlockState
-import net.neoforged.neoforge.common.NeoForge
-import net.neoforged.neoforge.event.entity.player.PlayerEvent
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent
+import net.minecraftforge.event.entity.player.PlayerEvent
+import net.minecraftforge.event.entity.player.PlayerInteractEvent
+import kotlinx.coroutines.launch
+import java.util.function.Consumer
+import java.util.function.Predicate
 
 fun registerPlayerListeners() {
     PlayerBlockBreakCallback.AFTER.register(::onBlockBreak)
-    NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent::class.java) { onJoin(it.entity as ServerPlayer) }
-    NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent::class.java) { onLeave(it.entity as ServerPlayer) }
-    NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.LeftClickBlock::class.java, ::onBlockAttack)
-    NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.RightClickBlock::class.java, ::onUseBlock)
+    PlayerEvent.PlayerLoggedInEvent.BUS.addListener(Consumer { onJoin(it.entity as ServerPlayer) })
+    PlayerEvent.PlayerLoggedOutEvent.BUS.addListener(Consumer { onLeave(it.entity as ServerPlayer) })
+    PlayerInteractEvent.LeftClickBlock.BUS.addListener(Predicate(::onBlockAttack))
+    PlayerInteractEvent.RightClickBlock.BUS.addListener(Predicate(::onUseBlock))
     ItemPickUpCallback.EVENT.register(::onItemPickUp)
     ItemDropCallback.EVENT.register(::onItemDrop)
     BookEditCallback.EVENT.register(::onBookEdit)
@@ -44,33 +45,33 @@ fun onLeave(player: ServerPlayer) {
     player.disableNetworking()
 }
 
-private fun onUseBlock(event: PlayerInteractEvent.RightClickBlock) {
-    val player = event.entity
-    if (event.level.isClientSide) return
+private fun onUseBlock(event: PlayerInteractEvent.RightClickBlock): Boolean {
+    if (event.level.isClientSide) return false
+    val player = event.entity as? ServerPlayer ?: return false
 
     if (player.isInspecting() && event.hand == InteractionHand.MAIN_HAND) {
         val blockHitResult = event.hitVec
         player.createCommandSourceStack().inspectBlock(blockHitResult.blockPos.relative(blockHitResult.direction))
         event.cancellationResult = InteractionResult.SUCCESS
-        event.isCanceled = true
+        return true
     }
+    return false
 }
 
-private fun onBlockAttack(event: PlayerInteractEvent.LeftClickBlock) {
-    val player = event.entity
+private fun onBlockAttack(event: PlayerInteractEvent.LeftClickBlock): Boolean {
     val world = event.level
-    if (world.isClientSide) return
-    if (event.action != PlayerInteractEvent.LeftClickBlock.Action.START) return
+    if (world.isClientSide) return false
+    if (event.action != PlayerInteractEvent.LeftClickBlock.Action.START) return false
+    val player = event.entity as? ServerPlayer ?: return false
 
     if (player.isInspecting()) {
         val pos = event.pos
         player.createCommandSourceStack().inspectBlock(pos)
-        event.isCanceled = true
-        if (player is ServerPlayer) {
-            player.connection.send(ClientboundBlockUpdatePacket(world, pos))
-            world.getBlockEntity(pos)?.updatePacket?.let { player.connection.send(it) }
-        }
+        player.connection.send(ClientboundBlockUpdatePacket(world, pos))
+        world.getBlockEntity(pos)?.updatePacket?.let { player.connection.send(it) }
+        return true
     }
+    return false
 }
 
 private fun onJoin(player: ServerPlayer) {

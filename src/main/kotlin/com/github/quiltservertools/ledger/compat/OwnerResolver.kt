@@ -14,7 +14,7 @@ import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.IntArrayTag
 import net.minecraft.nbt.StringTag
 import net.minecraft.nbt.Tag
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.levelgen.structure.BoundingBox
@@ -29,18 +29,18 @@ object OwnerResolver {
     private const val MAX_TAG_DEPTH = 2
     private const val CLEANUP_MILLIS = 600_000L
     private val ownerWords = listOf("owner", "placer", "placedby")
-    private val skippedPackages = listOf("java.", "net.minecraft.", "net.neoforged.", "com.mojang.")
+    private val skippedPackages = listOf("java.", "net.minecraft.", "net.minecraftforge.", "com.mojang.")
     private val fieldCache = ConcurrentHashMap<Class<*>, List<Field>>()
-    private val cache = ConcurrentHashMap<Pair<ResourceLocation, Long>, Pair<GameProfile?, Long>>()
+    private val cache = ConcurrentHashMap<Pair<Identifier, Long>, Pair<GameProfile?, Long>>()
     private val known = ConcurrentHashMap<UUID, GameProfile>()
     private val checked = ConcurrentHashMap.newKeySet<UUID>()
     private val missing = ConcurrentHashMap.newKeySet<UUID>()
-    private val pending = HashMap<Pair<ResourceLocation, Long>, MutableList<(GameProfile?) -> Unit>>()
+    private val pending = HashMap<Pair<Identifier, Long>, MutableList<(GameProfile?) -> Unit>>()
     private val pendingOwners = HashMap<Set<UUID>, MutableList<(GameProfile?) -> Unit>>()
 
     private class TagOwners(val blockEntity: Int, val ids: List<UUID>, val time: Long)
 
-    private val tagOwners = ConcurrentHashMap<Pair<ResourceLocation, Long>, TagOwners>()
+    private val tagOwners = ConcurrentHashMap<Pair<Identifier, Long>, TagOwners>()
     @Volatile
     private var lastCleanup = System.currentTimeMillis()
 
@@ -135,9 +135,9 @@ object OwnerResolver {
     }
 
     private fun uuidFromTag(tag: Tag): UUID? = when (tag) {
-        is IntArrayTag -> if (tag.size == 4) UUIDUtil.uuidFromIntArray(tag.asIntArray) else null
+        is IntArrayTag -> if (tag.size() == 4) UUIDUtil.uuidFromIntArray(tag.asIntArray) else null
         is StringTag -> try {
-            UUID.fromString(tag.asString)
+            UUID.fromString(tag.value)
         } catch (_: IllegalArgumentException) {
             null
         }
@@ -148,7 +148,7 @@ object OwnerResolver {
     }
 
     private fun tagOwnerIds(tag: CompoundTag, into: MutableList<UUID>, depth: Int = 0) {
-        for (key in tag.allKeys) {
+        for (key in tag.keySet()) {
             val value = tag.get(key) ?: continue
             if (isOwnerName(key)) {
                 uuidFromTag(value)?.let { into.add(it) }
@@ -161,7 +161,7 @@ object OwnerResolver {
 
     private fun fromSavedData(blockEntity: BlockEntity): GameProfile? {
         val level = blockEntity.level ?: return null
-        val key = level.dimension().location() to blockEntity.blockPos.asLong()
+        val key = level.dimension().identifier() to blockEntity.blockPos.asLong()
         val identity = System.identityHashCode(blockEntity)
         val now = System.currentTimeMillis()
         val owners = tagOwners[key]?.takeIf { it.blockEntity == identity && now - it.time < CACHE_MILLIS }
@@ -187,7 +187,7 @@ object OwnerResolver {
             if (!level.isLoaded(pos)) return@filter false
             val type = level.getBlockEntity(pos)?.type ?: return@filter false
             BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type)?.namespace.let {
-                it != null && it != ResourceLocation.DEFAULT_NAMESPACE
+                it != null && it != Identifier.DEFAULT_NAMESPACE
             }
         }
         if (hint != null && hint in machines) return hint
@@ -207,7 +207,7 @@ object OwnerResolver {
         }
 
         cleanup()
-        val world = level.dimension().location()
+        val world = level.dimension().identifier()
         val key = world to pos.asLong()
         val now = System.currentTimeMillis()
         cache[key]?.let { (profile, time) ->

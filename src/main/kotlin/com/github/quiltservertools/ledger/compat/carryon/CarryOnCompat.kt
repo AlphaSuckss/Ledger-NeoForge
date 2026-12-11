@@ -4,6 +4,7 @@ import com.github.quiltservertools.ledger.actionutils.ActionFactory
 import com.github.quiltservertools.ledger.compat.Compat
 import com.github.quiltservertools.ledger.config.CompatSpec
 import com.github.quiltservertools.ledger.database.ActionQueueService
+import com.github.quiltservertools.ledger.utility.saveTag
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.CompoundTag
@@ -25,7 +26,7 @@ object CarryOnCompat {
     @JvmStatic
     fun snapshotBlock(level: Level, pos: BlockPos): Any? {
         if (level.isClientSide || !enabled()) return null
-        val nbt = level.getBlockEntity(pos)?.saveWithoutMetadata(level.registryAccess())?.asString
+        val nbt = level.getBlockEntity(pos)?.saveWithoutMetadata(level.registryAccess())?.toString()
         return BlockSnapshot(level.getBlockState(pos), nbt)
     }
 
@@ -51,7 +52,7 @@ object CarryOnCompat {
     @JvmStatic
     fun snapshotEntity(entity: Entity): Any? {
         if (entity.level().isClientSide || entity is Player || !enabled()) return null
-        return EntitySnapshot(entity, entity.blockPosition(), entity.saveWithoutId(CompoundTag()))
+        return EntitySnapshot(entity, entity.blockPosition(), entity.saveTag())
     }
 
     @JvmStatic
@@ -66,17 +67,17 @@ object CarryOnCompat {
     fun onEntityPlaced(player: ServerPlayer, entity: Entity?) {
         if (entity == null || entity is Player || entity.level().isClientSide || !enabled()) return
         val action = CarryOnPlaceActionType()
-        fill(action, entity, entity.blockPosition(), entity.saveWithoutId(CompoundTag()), player)
+        fill(action, entity, entity.blockPosition(), entity.saveTag(), player)
         ActionQueueService.addToQueue(action)
     }
 
     private fun fill(action: CarriedEntityActionType, entity: Entity, pos: BlockPos, tag: CompoundTag, player: ServerPlayer) {
         action.pos = pos
-        action.world = entity.level().dimension().location()
+        action.world = entity.level().dimension().identifier()
         action.objectIdentifier = BuiltInRegistries.ENTITY_TYPE.getKey(entity.type)
         action.oldObjectIdentifier = action.objectIdentifier
         action.sourceName = SOURCE
         action.sourceProfile = player.gameProfile
-        action.extraData = tag.asString
+        action.extraData = tag.toString()
     }
 }

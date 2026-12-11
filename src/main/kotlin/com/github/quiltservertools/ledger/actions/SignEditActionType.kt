@@ -2,6 +2,7 @@ package com.github.quiltservertools.ledger.actions
 
 import com.github.quiltservertools.ledger.utility.TextLogging
 import com.github.quiltservertools.ledger.utility.getWorld
+import com.github.quiltservertools.ledger.utility.readValues
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.TagParser
@@ -12,8 +13,8 @@ class SignEditActionType : BlockChangeActionType() {
     override val identifier = "sign-edit"
 
     private fun textData(key: String): CompoundTag? {
-        val tag = extraData?.let { runCatching { TagParser.parseTag(it) }.getOrNull() } ?: return null
-        return if (tag.contains(key)) tag.getCompound(key) else null
+        val tag = extraData?.let { runCatching { TagParser.parseCompoundFully(it) }.getOrNull() } ?: return null
+        return tag.getCompound(key).orElse(null)
     }
 
     private fun applyText(server: MinecraftServer, key: String): Boolean {
@@ -24,7 +25,7 @@ class SignEditActionType : BlockChangeActionType() {
             world.setBlockAndUpdate(pos, state)
         }
         val blockEntity = world.getBlockEntity(pos) ?: return false
-        blockEntity.loadWithComponents(tag, server.registryAccess())
+        readValues("ledger:sign@$pos", server.registryAccess(), tag) { blockEntity.loadWithComponents(it) }
         blockEntity.setChanged()
         world.chunkSource.blockChanged(pos)
 
