@@ -18,18 +18,18 @@ This is an unofficial port. Please report problems with it here, not to the Ledg
 ## Versions
 Every Minecraft version and loader has its own jar, built from its own branch. [Supported versions](https://alphasuckss.github.io/Neo-Ledger-Docs/versions) lists them all.
 
-This branch, `main`, builds the jar for **Minecraft 1.21.1** on **NeoForge 21.1.265 or newer**.
+This branch, `mc/1.20.2-forge`, builds the jar for **Minecraft 1.20.2** on **Forge 48 or newer**.
 
 ## Install
-Put the jar in the server's `mods` folder. It needs [Kotlin for Forge](https://modrinth.com/mod/kotlin-for-forge) 5.10.0 or newer. Neo-Ledger is server-side only: players don't need it, and vanilla clients can join. It does nothing in single player.
+Put the jar in the server's `mods` folder. It needs [Kotlin for Forge](https://modrinth.com/mod/kotlin-for-forge) 4.10.0 or newer. Neo-Ledger is server-side only: players don't need it, and vanilla clients can join. It does nothing in single player.
 
 On first start it writes `config/ledger.toml`. Commands, permissions and settings are explained in the [documentation](https://alphasuckss.github.io/Neo-Ledger-Docs/).
 
 ## Build
-`gradlew build` with JDK 21. The jar is `build/libs/ledger-<version>+neoforge-1.21.1.jar`. The `-slim` jar beside it leaves out the bundled Exposed, konf and HikariCP classes.
+`gradlew build` with JDK 17. The jar is `build/libs/ledger-<version>+forge-1.20.2.jar`. The `-slim` jar beside it leaves out the bundled Exposed, konf and HikariCP classes.
 
 ## Layout
-The code keeps Ledger's packages, so upstream fixes are easy to carry over. NeoForge-specific code is in `platform/` and `mixin/platform/`.
+The code keeps Ledger's packages, so upstream fixes are easy to carry over. Forge-specific code is in `platform/` and `mixin/platform/`.
 
 | Package | What it does |
 |---|---|
@@ -39,10 +39,10 @@ The code keeps Ledger's packages, so upstream fixes are easy to carry over. NeoF
 | `compat/`, `mixin/compat/` | Support for other mods. |
 | `config/` | `ledger.toml` (konf). |
 | `database/` | The database (Exposed), its connection (`DatabaseType`), the action queue and caches. |
-| `listeners/` | Turns Ledger's events and NeoForge's player and world events into logged actions. |
+| `listeners/` | Turns Ledger's events and Forge's player and world events into logged actions. |
 | `mixin/` | Hooks into Minecraft that fire Ledger's events. |
 | `network/` | Packets for Ledger client mods. |
-| `platform/` | NeoForge glue: permissions, server-side translations, block-break callbacks, `LedgerMixinPlugin` (mixins only on dedicated servers, compat mixins only when their mod is installed). |
+| `platform/` | Forge glue: permissions, server-side translations, block-break callbacks, `LedgerMixinPlugin` (mixins only on dedicated servers, compat mixins only when their mod is installed). |
 | `api/` | The API other mods use: `Ledger.api`, extensions. |
 
 ## Changes

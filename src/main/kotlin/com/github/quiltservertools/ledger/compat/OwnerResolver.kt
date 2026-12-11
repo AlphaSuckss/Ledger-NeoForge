@@ -29,7 +29,7 @@ object OwnerResolver {
     private const val MAX_TAG_DEPTH = 2
     private const val CLEANUP_MILLIS = 600_000L
     private val ownerWords = listOf("owner", "placer", "placedby")
-    private val skippedPackages = listOf("java.", "net.minecraft.", "net.neoforged.", "com.mojang.")
+    private val skippedPackages = listOf("java.", "net.minecraft.", "net.neoforged.", "net.minecraftforge.", "com.mojang.")
     private val fieldCache = ConcurrentHashMap<Class<*>, List<Field>>()
     private val cache = ConcurrentHashMap<Pair<ResourceLocation, Long>, Pair<GameProfile?, Long>>()
     private val known = ConcurrentHashMap<UUID, GameProfile>()
@@ -168,7 +168,7 @@ object OwnerResolver {
             ?: TagOwners(
                 identity,
                 try {
-                    ArrayList<UUID>().also { tagOwnerIds(blockEntity.saveWithoutMetadata(level.registryAccess()), it) }
+                    ArrayList<UUID>().also { tagOwnerIds(blockEntity.saveWithoutMetadata(), it) }
                 } catch (_: Exception) {
                     emptyList()
                 },

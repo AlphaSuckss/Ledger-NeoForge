@@ -50,6 +50,10 @@ public abstract class ServerPlayerEntityMixin {
                 removeMatchingItem(modifiedItem.component1(), inventory);
             }
         }
-        return inventory.getItems();
+        NonNullList<ItemStack> result = NonNullList.withSize(inventory.getContainerSize(), ItemStack.EMPTY);
+        for (int i = 0; i < result.size(); i++) {
+            result.set(i, inventory.getItem(i));
+        }
+        return result;
     }
 }

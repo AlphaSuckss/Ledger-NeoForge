@@ -1,5 +1,6 @@
 package com.github.quiltservertools.ledger.listeners
 
+import com.github.quiltservertools.ledger.platform.listen
 import com.github.quiltservertools.ledger.actionutils.ActionFactory
 import com.github.quiltservertools.ledger.callbacks.EntityKillCallback
 import com.github.quiltservertools.ledger.callbacks.EntityModifyCallback
@@ -18,17 +19,16 @@ import net.minecraft.world.entity.OwnableEntity
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.Level
-import net.neoforged.bus.api.EventPriority
-import net.neoforged.neoforge.common.NeoForge
-import net.neoforged.neoforge.event.entity.living.AnimalTameEvent
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent
+import net.minecraftforge.eventbus.api.EventPriority
+import net.minecraftforge.event.entity.living.AnimalTameEvent
+import net.minecraftforge.event.entity.living.LivingDeathEvent
 
 fun registerEntityListeners() {
     EntityKillCallback.EVENT.register(::onKill)
     EntityModifyCallback.EVENT.register(::onModify)
     EntitySpawnCallback.EVENT.register(::onSpawn)
-    NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingDeathEvent::class.java, ::onPlayerDeath)
-    NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, AnimalTameEvent::class.java, ::onTame)
+    listen<LivingDeathEvent>(EventPriority.LOWEST, ::onPlayerDeath)
+    listen<AnimalTameEvent>(EventPriority.LOWEST, ::onTame)
     DeathDrops.register()
 }
 

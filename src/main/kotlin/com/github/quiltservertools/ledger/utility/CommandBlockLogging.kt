@@ -16,12 +16,10 @@ object CommandBlockLogging {
     fun copy(level: Level, blockEntity: Any?): BlockEntity? {
         if (blockEntity !is BlockEntity) return null
         return try {
-            val registries = level.registryAccess()
             BlockEntity.loadStatic(
                 blockEntity.blockPos,
                 blockEntity.blockState,
-                blockEntity.saveWithFullMetadata(registries),
-                registries
+                blockEntity.saveWithFullMetadata()
             )
         } catch (_: Exception) {
             null
@@ -32,7 +30,7 @@ object CommandBlockLogging {
     fun tag(level: Level, blockEntity: Any?): CompoundTag? {
         if (blockEntity !is BlockEntity) return null
         return try {
-            blockEntity.saveWithoutMetadata(level.registryAccess())
+            blockEntity.saveWithoutMetadata()
         } catch (_: Exception) {
             null
         }

@@ -2,7 +2,7 @@ package com.github.quiltservertools.ledger.utility
 
 import com.github.quiltservertools.ledger.Ledger
 import com.github.quiltservertools.ledger.actions.ActionType
-import net.neoforged.fml.loading.FMLPaths
+import net.minecraftforge.fml.loading.FMLPaths
 import java.io.BufferedWriter
 import java.io.IOException
 import java.nio.charset.StandardCharsets
@@ -16,6 +16,10 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
 object DebugLogger {
+    private const val EXTRA_LIMIT = 256
+    private const val MAX_PENDING = 100_000
+    private const val FLUSH_MILLIS = 1000L
+
     @Volatile
     var enabled = false
         private set
@@ -119,8 +123,4 @@ object DebugLogger {
         return "${action.identifier} source=@${action.sourceName}$player object=${action.objectIdentifier}$old " +
             "at ${action.world} ${action.pos.x} ${action.pos.y} ${action.pos.z}$extra"
     }
-
-    private const val EXTRA_LIMIT = 256
-    private const val MAX_PENDING = 100_000
-    private const val FLUSH_MILLIS = 1000L
 }

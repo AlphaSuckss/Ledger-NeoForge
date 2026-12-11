@@ -12,7 +12,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -78,7 +77,7 @@ public abstract class ScreenHandlerMixin implements HandlerWithContext {
     @Unique
     private void logChanges(BlockPos pos, Map<ItemData, Integer> changes, Player player) {
         for (var pair : changes.keySet()) {
-            ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.wrapAsHolder(pair.getItem()), 1, pair.getChanges());
+            ItemStack stack = pair.toStack();
             if (stack.isEmpty()) {
                 continue;
             }
@@ -126,14 +125,14 @@ public abstract class ScreenHandlerMixin implements HandlerWithContext {
     public void onStackChanged(@NotNull ItemStack old, @NotNull ItemStack itemStack, @NotNull BlockPos pos) {
         Map<ItemData, Integer> changedStacks = this.changedStacks.computeIfAbsent(pos.immutable(), key -> new HashMap<>());
         if (old.isEmpty() && !itemStack.isEmpty()) {
-            var key = new ItemData(itemStack.getItem(), itemStack.getComponentsPatch());
+            var key = new ItemData(itemStack);
             if (changedStacks.containsKey(key)) {
                 changedStacks.put(key, changedStacks.get(key) + itemStack.getCount());
             } else {
                 changedStacks.put(key, itemStack.getCount());
             }
         } else if (!old.isEmpty() && itemStack.isEmpty()) {
-            var key = new ItemData(old.getItem(), old.getComponentsPatch());
+            var key = new ItemData(old);
             if (changedStacks.containsKey(key)) {
                 changedStacks.put(key, changedStacks.get(key) - old.getCount());
             } else {

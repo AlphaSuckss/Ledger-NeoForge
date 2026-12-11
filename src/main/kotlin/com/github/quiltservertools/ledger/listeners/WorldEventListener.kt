@@ -1,5 +1,6 @@
 package com.github.quiltservertools.ledger.listeners
 
+import com.github.quiltservertools.ledger.platform.listen
 import com.github.quiltservertools.ledger.Ledger
 import com.github.quiltservertools.ledger.actionutils.ActionFactory
 import com.github.quiltservertools.ledger.callbacks.ItemInsertCallback
@@ -12,13 +13,12 @@ import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.item.ItemStack
-import net.neoforged.neoforge.common.NeoForge
-import net.neoforged.neoforge.event.level.LevelEvent
+import net.minecraftforge.event.level.LevelEvent
 
 fun registerWorldEventListeners() {
     ItemInsertCallback.EVENT.register(::onItemInsert)
     ItemRemoveCallback.EVENT.register(::onItemRemove)
-    NeoForge.EVENT_BUS.addListener(LevelEvent.Load::class.java) { event ->
+    listen<LevelEvent.Load> { event ->
         (event.level as? ServerLevel)?.let { onWorldLoad(it) }
     }
 }

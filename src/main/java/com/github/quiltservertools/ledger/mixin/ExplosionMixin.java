@@ -1,46 +1,57 @@
 package com.github.quiltservertools.ledger.mixin;
 
+import com.github.quiltservertools.ledger.callbacks.BlockBreakCallback;
 import com.github.quiltservertools.ledger.callbacks.BlockPlaceCallback;
 import com.github.quiltservertools.ledger.utility.ExplosionAttribution;
-import com.llamalad7.mixinextras.sugar.Local;
-import it.unimi.dsi.fastutil.objects.ObjectListIterator;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Explosion.class)
 public abstract class ExplosionMixin {
-    @Shadow
-    @Final
-    private Level level;
-
-    @Inject(
+    @WrapOperation(
         method = "finalizeExplosion",
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/world/level/Level;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z"
         )
     )
-    private void ledgerExplosionFireCallback(boolean particles, CallbackInfo ci,
-                                             @Local ObjectListIterator<BlockPos> affectedBlocks, @Local BlockPos blockPos) {
-        BlockState blockState = BaseFireBlock.getState(level, blockPos);
+    private boolean ledgerExplosionFireCallback(Level world, BlockPos blockPos, BlockState blockState, Operation<Boolean> original) {
         Explosion explosion = (Explosion) (Object) this;
 
         BlockPlaceCallback.EVENT.invoker().place(
-            level,
+            world,
             blockPos,
             blockState,
-            level.getBlockEntity(blockPos),
+            world.getBlockEntity(blockPos),
             ExplosionAttribution.source(explosion),
             ExplosionAttribution.player(explosion)
         );
+        return original.call(world, blockPos, blockState);
+    }
+
+    @WrapOperation(
+        method = "finalizeExplosion",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/world/level/block/state/BlockState;onBlockExploded(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/Explosion;)V",
+            remap = false
+        )
+    )
+    private void ledgerBlockExplodeCallback(BlockState blockState, Level world, BlockPos blockPos, Explosion explosion, Operation<Void> original) {
+        BlockBreakCallback.EVENT.invoker().breakBlock(
+            world,
+            blockPos,
+            blockState,
+            world.getBlockEntity(blockPos),
+            ExplosionAttribution.source(explosion),
+            ExplosionAttribution.player(explosion)
+        );
+        original.call(blockState, world, blockPos, explosion);
     }
 }

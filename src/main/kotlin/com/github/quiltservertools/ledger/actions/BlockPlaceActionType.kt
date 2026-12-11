@@ -27,7 +27,7 @@ class BlockPlaceActionType : BlockChangeActionType() {
         replaceBlock(world, state)
         val data = extraData
         if (state.hasBlockEntity() && !data.isNullOrEmpty()) {
-            world.getBlockEntity(pos)?.loadWithComponents(TagParser.parseTag(data), server.registryAccess())
+            world.getBlockEntity(pos)?.load(TagParser.parseTag(data))
         }
 
         return true

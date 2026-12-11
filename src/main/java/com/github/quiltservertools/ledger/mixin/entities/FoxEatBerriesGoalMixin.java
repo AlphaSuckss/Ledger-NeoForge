@@ -9,13 +9,14 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.MoveToBlockGoal;
+import net.minecraft.world.entity.animal.Fox;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
-@Mixin(targets = "net.minecraft.world.entity.animal.Fox$FoxEatBerriesGoal")
+@Mixin(Fox.FoxEatBerriesGoal.class)
 public abstract class FoxEatBerriesGoalMixin extends MoveToBlockGoal {
     public FoxEatBerriesGoalMixin(PathfinderMob mob, double speedModifier, int searchRange) {
         super(mob, speedModifier, searchRange);
