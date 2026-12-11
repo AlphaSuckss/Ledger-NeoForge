@@ -24,14 +24,14 @@ config="ledger.mixins.json"
 [[dependencies.ledger]]
     modId="neoforge"
     type="required"
-    versionRange="[${neo_version},)"
+    versionRange="${neo_version_range}"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.ledger]]
     modId="minecraft"
     type="required"
-    versionRange="[1.21.1]"
+    versionRange="${minecraft_version_range}"
     ordering="NONE"
     side="BOTH"
 
@@ -44,20 +44,6 @@ config="ledger.mixins.json"
 
 [[dependencies.ledger]]
     modId="carryon"
-    type="optional"
-    versionRange="*"
-    ordering="NONE"
-    side="BOTH"
-
-[[dependencies.ledger]]
-    modId="create"
-    type="optional"
-    versionRange="*"
-    ordering="NONE"
-    side="BOTH"
-
-[[dependencies.ledger]]
-    modId="ftbchunks"
     type="optional"
     versionRange="*"
     ordering="NONE"
@@ -79,13 +65,6 @@ config="ledger.mixins.json"
 
 [[dependencies.ledger]]
     modId="sophisticatedstorage"
-    type="optional"
-    versionRange="*"
-    ordering="NONE"
-    side="BOTH"
-
-[[dependencies.ledger]]
-    modId="tensura"
     type="optional"
     versionRange="*"
     ordering="NONE"

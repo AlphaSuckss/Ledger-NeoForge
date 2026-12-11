@@ -56,9 +56,9 @@ class ObjectParameter : SimpleParameter<List<ResourceLocation>>() {
         return if (builder.remaining.startsWith("#")) {
             SharedSuggestionProvider.suggestResource(
                 mutableListOf<ResourceLocation>().apply {
-                    addAll(BuiltInRegistries.BLOCK.tagNames.map { it.location }.toList())
-                    addAll(BuiltInRegistries.ITEM.tagNames.map { it.location }.toList())
-                    addAll(BuiltInRegistries.ENTITY_TYPE.tagNames.map { it.location }.toList())
+                    addAll(BuiltInRegistries.BLOCK.listTagIds().map { it.location }.toList())
+                    addAll(BuiltInRegistries.ITEM.listTagIds().map { it.location }.toList())
+                    addAll(BuiltInRegistries.ENTITY_TYPE.listTagIds().map { it.location }.toList())
                 },
                 builder.createOffset(builder.start + 1)
             )

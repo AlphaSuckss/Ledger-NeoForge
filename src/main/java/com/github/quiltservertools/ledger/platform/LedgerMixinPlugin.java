@@ -14,8 +14,7 @@ public class LedgerMixinPlugin implements IMixinConfigPlugin {
     private static final boolean DEDICATED_SERVER = FMLLoader.getDist().isDedicatedServer();
     private static final String COMPAT_PACKAGE = ".mixin.compat.";
     private static final Map<String, String> COMPAT_MODS = Map.of(
-            "carryon", "carryon",
-            "create", "create"
+            "carryon", "carryon"
     );
 
     @Override

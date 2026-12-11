@@ -62,7 +62,7 @@ object NbtUtils {
         val stateTag = CompoundTag()
         stateTag.putString("Name", name.toString())
         stateTag.put(PROPERTIES, tag)
-        return McNbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), stateTag)
+        return McNbtUtils.readBlockState(BuiltInRegistries.BLOCK, stateTag)
     }
 
     fun itemFromProperties(tag: String?, name: ResourceLocation, registries: HolderLookup.Provider): ItemStack {
