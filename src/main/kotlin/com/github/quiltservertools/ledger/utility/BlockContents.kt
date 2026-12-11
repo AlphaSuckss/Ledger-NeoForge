@@ -128,7 +128,7 @@ object BlockContents {
         "${stack.count}x ".literal().setStyle(TextColorPallet.light)
             .append(
                 stack.hoverName.copy().setStyle(TextColorPallet.secondaryVariant).withStyle {
-                    it.withHoverEvent(HoverEvent(HoverEvent.Action.SHOW_ITEM, HoverEvent.ItemStackInfo(stack)))
+                    it.withHoverEvent(HoverEvent.ShowItem(stack))
                 }
             )
 }

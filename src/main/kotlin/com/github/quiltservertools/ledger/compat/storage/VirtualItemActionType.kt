@@ -25,9 +25,7 @@ abstract class VirtualItemActionType : ItemChangeActionType() {
                     .setStyle(TextColorPallet.secondaryVariant)
                     .withStyle {
                         it.withHoverEvent(
-                            HoverEvent(
-                                HoverEvent.Action.SHOW_TEXT,
-                                Component.translatable("text.ledger.action_message.not_rollbackable")
+                            HoverEvent.ShowText(Component.translatable("text.ledger.action_message.not_rollbackable")
                             )
                         )
                     }

@@ -55,7 +55,7 @@ object CommandBlockLogging {
             } else {
                 ActionFactory.blockBreakAction(level, at, oldState, Sources.COMMAND)
             }
-            if (oldTag != null) action.extraData = oldTag.asString
+            if (oldTag != null) action.extraData = oldTag.toString()
             ActionQueueService.addToQueue(action)
         }
         if (!newState.isAir) {

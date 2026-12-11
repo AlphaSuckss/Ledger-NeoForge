@@ -33,7 +33,7 @@ object TeleportCommand : BuildableCommand {
     private fun teleport(context: Context, world: ServerLevel, posArg: Coordinates): Int {
         val player = context.source.playerOrException
         val pos = posArg.getPosition(context.source)
-        player.teleportTo(world, pos.x, pos.y, pos.z, player.yRot, player.xRot)
+        player.teleportTo(world, pos.x, pos.y, pos.z, emptySet(), player.yRot, player.xRot, true)
 
         return 1
     }

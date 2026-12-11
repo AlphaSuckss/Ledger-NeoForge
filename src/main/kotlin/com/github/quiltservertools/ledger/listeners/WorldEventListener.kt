@@ -7,20 +7,20 @@ import com.github.quiltservertools.ledger.callbacks.ItemRemoveCallback
 import com.github.quiltservertools.ledger.database.ActionQueueService
 import com.github.quiltservertools.ledger.database.DatabaseManager
 import com.github.quiltservertools.ledger.utility.LoggingContext
-import kotlinx.coroutines.launch
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.item.ItemStack
-import net.neoforged.neoforge.common.NeoForge
-import net.neoforged.neoforge.event.level.LevelEvent
+import net.minecraftforge.event.level.LevelEvent
+import kotlinx.coroutines.launch
+import java.util.function.Consumer
 
 fun registerWorldEventListeners() {
     ItemInsertCallback.EVENT.register(::onItemInsert)
     ItemRemoveCallback.EVENT.register(::onItemRemove)
-    NeoForge.EVENT_BUS.addListener(LevelEvent.Load::class.java) { event ->
+    LevelEvent.Load.BUS.addListener(Consumer { event ->
         (event.level as? ServerLevel)?.let { onWorldLoad(it) }
-    }
+    })
 }
 
 fun onWorldLoad(world: ServerLevel) {

@@ -18,17 +18,17 @@ import net.minecraft.world.entity.OwnableEntity
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.Level
-import net.neoforged.bus.api.EventPriority
-import net.neoforged.neoforge.common.NeoForge
-import net.neoforged.neoforge.event.entity.living.AnimalTameEvent
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent
+import net.minecraftforge.event.entity.living.AnimalTameEvent
+import net.minecraftforge.event.entity.living.LivingDeathEvent
+import net.minecraftforge.eventbus.api.listener.Priority
+import java.util.function.Consumer
 
 fun registerEntityListeners() {
     EntityKillCallback.EVENT.register(::onKill)
     EntityModifyCallback.EVENT.register(::onModify)
     EntitySpawnCallback.EVENT.register(::onSpawn)
-    NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingDeathEvent::class.java, ::onPlayerDeath)
-    NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, AnimalTameEvent::class.java, ::onTame)
+    LivingDeathEvent.BUS.addListener(Priority.LOWEST, Consumer(::onPlayerDeath))
+    AnimalTameEvent.BUS.addListener(Priority.LOWEST, Consumer(::onTame))
     DeathDrops.register()
 }
 
@@ -40,7 +40,7 @@ private fun onKill(
 ) {
     if (entity is Player) return
 
-    val owner = (entity as? OwnableEntity)?.ownerUUID
+    val owner = (entity as? OwnableEntity)?.ownerReference?.uuid
     val action = if (owner != null && LedgerSettings.flag(ActionsSpec.trackPetDeaths)) {
         ActionFactory.entityLostAction(world, pos, entity, source, owner)
     } else if (LedgerSettings.flag(ActionsSpec.trackMobKills)) {

@@ -4,6 +4,7 @@ import com.github.quiltservertools.ledger.actionutils.Preview
 import com.github.quiltservertools.ledger.actionutils.RollbackManager
 import com.github.quiltservertools.ledger.commands.CommandConsts
 import com.github.quiltservertools.ledger.commands.arguments.SearchParamArgument
+import com.github.quiltservertools.ledger.network.Networking
 import com.github.quiltservertools.ledger.network.packet.LedgerPacketTypes
 import com.github.quiltservertools.ledger.network.packet.response.ResponseCodes
 import com.github.quiltservertools.ledger.network.packet.response.ResponseContent
@@ -15,14 +16,12 @@ import net.minecraft.network.chat.ComponentUtils
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.server.level.ServerPlayer
-import net.neoforged.neoforge.network.handling.IPayloadContext
-import net.neoforged.neoforge.network.handling.IPayloadHandler
 
 data class RollbackC2SPacket(val restore: Boolean, val input: String) : CustomPacketPayload {
 
     override fun type() = ID
 
-    companion object : IPayloadHandler<RollbackC2SPacket> {
+    companion object : Networking.PayloadHandler<RollbackC2SPacket> {
         val ID: CustomPacketPayload.Type<RollbackC2SPacket> = CustomPacketPayload.Type(LedgerPacketTypes.ROLLBACK.id)
         val CODEC: StreamCodec<FriendlyByteBuf, RollbackC2SPacket> = CustomPacketPayload.codec({ _, _ -> TODO() }, {
             RollbackC2SPacket(it.readBoolean(), it.readUtf())
@@ -31,8 +30,7 @@ data class RollbackC2SPacket(val restore: Boolean, val input: String) : CustomPa
         private fun respond(player: ServerPlayer, code: ResponseCodes) =
             ResponseS2CPacket.sendResponse(ResponseContent(LedgerPacketTypes.ROLLBACK.id, code.code), player)
 
-        override fun handle(payload: RollbackC2SPacket, context: IPayloadContext) {
-            val player = context.player() as ServerPlayer
+        override fun handle(payload: RollbackC2SPacket, player: ServerPlayer) {
             if (!Permissions.check(player, "ledger.networking", CommandConsts.PERMISSION_LEVEL) ||
                 !Permissions.check(player, "ledger.commands.rollback", CommandConsts.PERMISSION_LEVEL)
             ) {
