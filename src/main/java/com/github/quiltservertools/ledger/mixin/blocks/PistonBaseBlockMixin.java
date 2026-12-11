@@ -37,7 +37,7 @@ public abstract class PistonBaseBlockMixin {
             @Local(argsOnly = true) boolean extending
     ) {
         boolean result = original.call(resolver);
-        if (result && !level.isClientSide && LoggingContext.pistons()) {
+        if (result && !level.isClientSide() && LoggingContext.pistons()) {
             PistonLogging.logMove(level, pos, facing, extending, isSticky, resolver.getToPush(), resolver.getToDestroy());
         }
         return result;

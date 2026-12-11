@@ -80,7 +80,7 @@ object Ledger : CoroutineScope {
     override val coroutineContext: CoroutineContext = Dispatchers.Default + CoroutineName("Ledger")
 
     init {
-        if (FMLEnvironment.dist.isDedicatedServer) {
+        if (FMLEnvironment.getDist().isDedicatedServer) {
             onInitializeServer()
         } else {
             logger.info("Ledger only runs on dedicated servers, it does nothing here")

@@ -11,10 +11,9 @@ import net.minecraft.network.chat.Style
 import net.minecraft.network.chat.contents.TranslatableContents
 import net.minecraft.server.level.ServerPlayer
 import net.neoforged.fml.ModList
+import java.io.InputStream
 import java.nio.file.Files
-import kotlin.io.path.extension
-import kotlin.io.path.inputStream
-import kotlin.io.path.nameWithoutExtension
+import java.util.zip.ZipFile
 
 object ServerTranslations {
     private const val DEFAULT_LANGUAGE = Language.DEFAULT
@@ -24,12 +23,23 @@ object ServerTranslations {
     fun load() {
         val loaded = mutableMapOf<String, Map<String, String>>()
         try {
-            val dir = ModList.get().getModFileById(Ledger.MOD_ID).file.findResource("assets", Ledger.MOD_ID, "lang")
-            Files.list(dir).use { files ->
-                files.filter { it.extension == "json" }.forEach { file ->
-                    val table = mutableMapOf<String, String>()
-                    file.inputStream().use { Language.loadFromJson(it) { key, value -> table[key] = value } }
-                    loaded[file.nameWithoutExtension] = table
+            val root = ModList.get().getModFileById(Ledger.MOD_ID).file.filePath
+            val folder = "assets/${Ledger.MOD_ID}/lang/"
+            val read = { name: String, input: InputStream ->
+                val table = mutableMapOf<String, String>()
+                input.use { Language.loadFromJson(it) { key, value -> table[key] = value } }
+                loaded[name.removeSuffix(".json")] = table
+            }
+            if (Files.isDirectory(root)) {
+                Files.list(root.resolve(folder)).use { files ->
+                    files.filter { it.fileName.toString().endsWith(".json") }
+                        .forEach { read(it.fileName.toString(), Files.newInputStream(it)) }
+                }
+            } else {
+                ZipFile(root.toFile()).use { zip ->
+                    zip.entries().asSequence()
+                        .filter { it.name.startsWith(folder) && it.name.endsWith(".json") }
+                        .forEach { read(it.name.substringAfterLast('/'), zip.getInputStream(it)) }
                 }
             }
         } catch (e: Exception) {
@@ -57,7 +67,7 @@ object ServerTranslations {
             if (contents.key in keys) return true
             if (contents.args.any { it is Component && hasLedgerText(it) }) return true
         }
-        val hover = component.style.hoverEvent?.getValue(HoverEvent.Action.SHOW_TEXT)
+        val hover = (component.style.hoverEvent as? HoverEvent.ShowText)?.value
         if (hover != null && hasLedgerText(hover)) return true
         return component.siblings.any { hasLedgerText(it) }
     }
@@ -81,7 +91,7 @@ object ServerTranslations {
     }
 
     private fun rewrite(style: Style, table: Map<String, String>, fallback: Map<String, String>): Style {
-        val hover = style.hoverEvent?.getValue(HoverEvent.Action.SHOW_TEXT) ?: return style
-        return style.withHoverEvent(HoverEvent(HoverEvent.Action.SHOW_TEXT, rewrite(hover, table, fallback)))
+        val hover = (style.hoverEvent as? HoverEvent.ShowText)?.value ?: return style
+        return style.withHoverEvent(HoverEvent.ShowText(rewrite(hover, table, fallback)))
     }
 }

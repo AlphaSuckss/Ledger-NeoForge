@@ -5,9 +5,10 @@ import com.github.quiltservertools.ledger.utility.BlockContents;
 import com.github.quiltservertools.ledger.utility.LoggingContext;
 import com.github.quiltservertools.ledger.utility.MultiBlockLogging;
 import com.github.quiltservertools.ledger.utility.Sources;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.sugar.Share;
+import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,6 +19,8 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ServerPlayerGameMode.class)
 public abstract class ServerPlayerGameModeMixin {
@@ -28,36 +31,38 @@ public abstract class ServerPlayerGameModeMixin {
     @Final
     protected ServerPlayer player;
 
-    @WrapOperation(
-            method = "destroyBlock",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/server/level/ServerPlayerGameMode;removeBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)Z"
-            )
-    )
-    private boolean ledger$afterBlockBreak(
-            ServerPlayerGameMode instance,
+    @Inject(method = "destroyBlock", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayerGameMode;removeBlock"))
+    private void ledger$beforeBlockBreak(
             BlockPos pos,
-            BlockState state,
-            boolean canHarvest,
-            Operation<Boolean> original,
+            CallbackInfoReturnable<Boolean> cir,
             @Local(ordinal = 0) BlockState originalState,
-            @Local BlockEntity blockEntity
+            @Local BlockEntity blockEntity,
+            @Share("ledgerSnapshot") LocalRef<BlockEntity> snapshot
     ) {
-        BlockEntity snapshot = BlockContents.snapshot(level, blockEntity);
+        snapshot.set(BlockContents.snapshot(level, blockEntity));
         LoggingContext.setBreaker(player);
         LoggingContext.setBrokenPart(LoggingContext.multiBlocks() ? MultiBlockLogging.otherPartPos(originalState, pos) : null);
-        boolean removed;
-        try {
-            removed = original.call(instance, pos, state, canHarvest);
-        } finally {
-            LoggingContext.setBreaker(null);
-            LoggingContext.setBrokenPart(null);
-        }
+    }
+
+    @ModifyExpressionValue(method = "destroyBlock", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayerGameMode;removeBlock"))
+    private boolean ledger$afterBlockBreak(
+            boolean removed,
+            @Local(argsOnly = true) BlockPos pos,
+            @Local(ordinal = 0) BlockState originalState,
+            @Share("ledgerSnapshot") LocalRef<BlockEntity> snapshot
+    ) {
+        LoggingContext.setBreaker(null);
+        LoggingContext.setBrokenPart(null);
         if (removed) {
-            PlayerBlockBreakCallback.AFTER.invoker().afterBlockBreak(level, player, pos, originalState, snapshot);
+            PlayerBlockBreakCallback.AFTER.invoker().afterBlockBreak(level, player, pos, originalState, snapshot.get());
             MultiBlockLogging.logBrokenPart(level, pos, originalState, Sources.PLAYER, player);
         }
         return removed;
+    }
+
+    @Inject(method = "destroyBlock", at = @At("RETURN"))
+    private void ledger$clearBreaker(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+        LoggingContext.setBreaker(null);
+        LoggingContext.setBrokenPart(null);
     }
 }

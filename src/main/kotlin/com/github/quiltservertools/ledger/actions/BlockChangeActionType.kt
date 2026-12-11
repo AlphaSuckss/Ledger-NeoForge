@@ -6,6 +6,7 @@ import com.github.quiltservertools.ledger.utility.NbtUtils
 import com.github.quiltservertools.ledger.utility.TextColorPallet
 import com.github.quiltservertools.ledger.utility.getWorld
 import com.github.quiltservertools.ledger.utility.literal
+import com.github.quiltservertools.ledger.utility.readValues
 import net.minecraft.Util
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.core.registries.BuiltInRegistries
@@ -29,8 +30,8 @@ open class BlockChangeActionType : AbstractActionType() {
         replaceBlock(world, oldBlockState())
         val data = extraData
         if (!data.isNullOrEmpty()) {
-            world.getBlockEntity(pos)?.let {
-                it.loadWithComponents(TagParser.parseTag(data), server.registryAccess())
+            world.getBlockEntity(pos)?.let { be ->
+                readValues("ledger:rollback:block@$pos", server.registryAccess(), TagParser.parseCompoundFully(data)) { be.loadWithComponents(it) }
                 world.chunkSource.blockChanged(pos)
             }
         }
@@ -40,7 +41,7 @@ open class BlockChangeActionType : AbstractActionType() {
 
     protected fun replaceBlock(world: ServerLevel, state: BlockState) {
         if (!world.getBlockState(pos).`is`(state.block)) {
-            Clearable.tryClear(world.getBlockEntity(pos))
+            (world.getBlockEntity(pos) as? Clearable)?.clearContent()
         }
         world.setBlockAndUpdate(pos, state)
     }
@@ -78,9 +79,7 @@ open class BlockChangeActionType : AbstractActionType() {
             )
         ).setStyle(TextColorPallet.secondaryVariant).withStyle {
             it.withHoverEvent(
-                HoverEvent(
-                    HoverEvent.Action.SHOW_TEXT,
-                    oldObjectIdentifier.toString().literal()
+                HoverEvent.ShowText(oldObjectIdentifier.toString().literal()
                 )
             )
         }
@@ -95,9 +94,7 @@ open class BlockChangeActionType : AbstractActionType() {
                     )
                 ).setStyle(TextColorPallet.secondaryVariant).withStyle {
                     it.withHoverEvent(
-                        HoverEvent(
-                            HoverEvent.Action.SHOW_TEXT,
-                            objectIdentifier.toString().literal()
+                        HoverEvent.ShowText(objectIdentifier.toString().literal()
                         )
                     )
                 }
