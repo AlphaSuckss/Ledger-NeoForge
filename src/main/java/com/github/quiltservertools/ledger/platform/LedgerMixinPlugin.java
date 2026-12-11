@@ -1,7 +1,7 @@
 package com.github.quiltservertools.ledger.platform;
 
-import net.neoforged.fml.loading.FMLLoader;
-import net.neoforged.fml.loading.LoadingModList;
+import net.minecraftforge.fml.loading.FMLLoader;
+import net.minecraftforge.fml.loading.LoadingModList;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -14,8 +14,7 @@ public class LedgerMixinPlugin implements IMixinConfigPlugin {
     private static final boolean DEDICATED_SERVER = FMLLoader.getDist().isDedicatedServer();
     private static final String COMPAT_PACKAGE = ".mixin.compat.";
     private static final Map<String, String> COMPAT_MODS = Map.of(
-            "carryon", "carryon",
-            "create", "create"
+            "carryon", "carryon"
     );
 
     @Override
@@ -39,7 +38,7 @@ public class LedgerMixinPlugin implements IMixinConfigPlugin {
         }
         String rest = mixinClassName.substring(index + COMPAT_PACKAGE.length());
         String modId = COMPAT_MODS.get(rest.substring(0, Math.max(rest.indexOf('.'), 0)));
-        return modId == null || LoadingModList.get().getModFileById(modId) != null;
+        return modId == null || LoadingModList.getModFileById(modId) != null;
     }
 
     @Override

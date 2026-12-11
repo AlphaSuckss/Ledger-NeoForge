@@ -5,15 +5,21 @@ import com.github.quiltservertools.ledger.commands.CommandConsts
 import com.github.quiltservertools.ledger.config.SearchSpec
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.server.permissions.Permission
+import net.minecraft.server.permissions.PermissionLevel
+import net.minecraft.server.permissions.PermissionSet
 import net.minecraft.world.entity.Entity
-import net.neoforged.neoforge.server.permission.PermissionAPI
-import net.neoforged.neoforge.server.permission.events.PermissionGatherEvent
-import net.neoforged.neoforge.server.permission.nodes.PermissionNode
-import net.neoforged.neoforge.server.permission.nodes.PermissionTypes
+import net.minecraftforge.server.permission.PermissionAPI
+import net.minecraftforge.server.permission.events.PermissionGatherEvent
+import net.minecraftforge.server.permission.nodes.PermissionNode
+import net.minecraftforge.server.permission.nodes.PermissionTypes
 import java.util.function.Predicate
 
 object Permissions {
     private val nodes = mutableMapOf<String, PermissionNode<Boolean>>()
+
+    private fun hasLevel(permissions: PermissionSet, level: Int): Boolean =
+        level <= 0 || permissions.hasPermission(Permission.HasCommandLevel(PermissionLevel.byId(level)))
 
     private fun defaultLevels(): Map<String, Int> = mapOf(
         "ledger.commands.root" to CommandConsts.PERMISSION_LEVEL,
@@ -40,7 +46,7 @@ object Permissions {
                 Ledger.MOD_ID,
                 name.removePrefix("${Ledger.MOD_ID}."),
                 PermissionTypes.BOOLEAN,
-                { player, _, _ -> player != null && player.hasPermissions(level) }
+                { player, _, _ -> player != null && hasLevel(player.permissions(), level) }
             )
             nodes[name] = node
             event.addNodes(node)
@@ -58,17 +64,17 @@ object Permissions {
         return if (player != null && node != null) {
             PermissionAPI.getPermission(player, node)
         } else {
-            source.hasPermission(defaultRequiredLevel)
+            hasLevel(source.permissions(), defaultRequiredLevel)
         }
     }
 
     @JvmStatic
     fun check(entity: Entity, permission: String, defaultRequiredLevel: Int): Boolean {
         val node = nodes[permission]
-        return if (entity is ServerPlayer && node != null) {
-            PermissionAPI.getPermission(entity, node)
-        } else {
-            entity.createCommandSourceStack().hasPermission(defaultRequiredLevel)
+        return when {
+            entity is ServerPlayer && node != null -> PermissionAPI.getPermission(entity, node)
+            entity is ServerPlayer -> hasLevel(entity.permissions(), defaultRequiredLevel)
+            else -> defaultRequiredLevel <= 0
         }
     }
 }

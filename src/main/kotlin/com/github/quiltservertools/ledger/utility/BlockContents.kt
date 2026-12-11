@@ -7,6 +7,7 @@ import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.chat.MutableComponent
 import net.minecraft.world.Container
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.ItemStackTemplate
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.ChestBlock
 import net.minecraft.world.level.block.entity.BlockEntity
@@ -128,7 +129,7 @@ object BlockContents {
         "${stack.count}x ".literal().setStyle(TextColorPallet.light)
             .append(
                 stack.hoverName.copy().setStyle(TextColorPallet.secondaryVariant).withStyle {
-                    it.withHoverEvent(HoverEvent(HoverEvent.Action.SHOW_ITEM, HoverEvent.ItemStackInfo(stack)))
+                    it.withHoverEvent(HoverEvent.ShowItem(ItemStackTemplate(stack.item, stack.componentsPatch)))
                 }
             )
 }

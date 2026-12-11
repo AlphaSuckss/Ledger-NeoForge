@@ -3,9 +3,11 @@ package com.github.quiltservertools.ledger.actions
 import com.github.quiltservertools.ledger.utility.NbtUtils
 import com.github.quiltservertools.ledger.utility.TextColorPallet
 import com.github.quiltservertools.ledger.utility.UUID
+import com.github.quiltservertools.ledger.utility.getUuidOrNull
 import com.github.quiltservertools.ledger.utility.getWorld
 import com.github.quiltservertools.ledger.utility.literal
-import net.minecraft.Util
+import com.github.quiltservertools.ledger.utility.readValues
+import net.minecraft.util.Util
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.TagParser
@@ -16,14 +18,14 @@ import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.entity.item.ItemEntity
 import net.minecraft.world.item.BlockItem
-import net.minecraft.world.item.ItemNameBlockItem
+import net.minecraft.world.item.ItemStackTemplate
 
 open class ItemDropActionType : AbstractActionType() {
     override val identifier = "item-drop"
 
     override fun getTranslationType(): String {
-        val item = BuiltInRegistries.ITEM.get(objectIdentifier)
-        return if (item is BlockItem && item !is ItemNameBlockItem) {
+        val item = BuiltInRegistries.ITEM.getValue(objectIdentifier)
+        return if (item is BlockItem && item.descriptionId.startsWith("block.")) {
             "block"
         } else {
             "item"
@@ -48,10 +50,7 @@ open class ItemDropActionType : AbstractActionType() {
             )
         ).setStyle(TextColorPallet.secondaryVariant).withStyle {
             it.withHoverEvent(
-                HoverEvent(
-                    HoverEvent.Action.SHOW_ITEM,
-                    HoverEvent.ItemStackInfo(stack)
-                )
+                HoverEvent.ShowItem(ItemStackTemplate(stack.item, stack.componentsPatch))
             )
         }
     }
@@ -59,8 +58,8 @@ open class ItemDropActionType : AbstractActionType() {
     override fun rollback(server: MinecraftServer): Boolean {
         val world = server.getWorld(world)
 
-        val newEntity = TagParser.parseTag(objectState)
-        val uuid = newEntity!!.getUUID(UUID) ?: return false
+        val newEntity = TagParser.parseCompoundFully(objectState ?: return false)
+        val uuid = newEntity.getUuidOrNull(UUID) ?: return false
         val entity = world?.getEntity(uuid)
 
         if (entity != null) {
@@ -73,13 +72,13 @@ open class ItemDropActionType : AbstractActionType() {
     override fun restore(server: MinecraftServer): Boolean {
         val world = server.getWorld(world)
 
-        val newEntity = TagParser.parseTag(objectState)
-        val uuid = newEntity!!.getUUID(UUID) ?: return false
+        val newEntity = TagParser.parseCompoundFully(objectState ?: return false)
+        val uuid = newEntity.getUuidOrNull(UUID) ?: return false
         val entity = world?.getEntity(uuid)
 
         if (entity == null) {
-            val entity = ItemEntity(EntityType.ITEM, world)
-            entity.load(newEntity)
+            val entity = ItemEntity(EntityType.ITEM, world ?: return false)
+            readValues("ledger:restore:item-drop@$pos", server.registryAccess(), newEntity) { entity.load(it) }
             world?.addFreshEntity(entity)
         }
         return true

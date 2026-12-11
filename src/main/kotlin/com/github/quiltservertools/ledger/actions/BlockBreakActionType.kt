@@ -2,7 +2,7 @@ package com.github.quiltservertools.ledger.actions
 
 import com.github.quiltservertools.ledger.utility.TextColorPallet
 import com.github.quiltservertools.ledger.utility.literal
-import net.minecraft.Util
+import net.minecraft.util.Util
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
@@ -17,9 +17,7 @@ class BlockBreakActionType : BlockChangeActionType() {
         )
     ).setStyle(TextColorPallet.secondaryVariant).withStyle {
         it.withHoverEvent(
-            HoverEvent(
-                HoverEvent.Action.SHOW_TEXT,
-                oldObjectIdentifier.toString().literal()
+            HoverEvent.ShowText(oldObjectIdentifier.toString().literal()
             )
         )
     }

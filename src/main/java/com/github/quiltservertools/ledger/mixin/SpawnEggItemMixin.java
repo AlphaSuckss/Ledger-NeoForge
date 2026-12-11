@@ -19,7 +19,7 @@ import java.util.Optional;
 @Mixin(SpawnEggItem.class)
 public abstract class SpawnEggItemMixin {
     @Inject(method = "spawnOffspringFromSpawnEgg", at = @At("RETURN"))
-    private void ledgerLogSpawnEggOffspring(Player player, Mob parent, EntityType<? extends Mob> entityType, ServerLevel level, Vec3 pos, ItemStack stack, CallbackInfoReturnable<Optional<Mob>> cir) {
+    private static void ledgerLogSpawnEggOffspring(Player player, Mob parent, EntityType<? extends Mob> entityType, ServerLevel level, Vec3 pos, ItemStack stack, CallbackInfoReturnable<Optional<Mob>> cir) {
         cir.getReturnValue().ifPresent(mob -> EntitySpawnCallback.EVENT.invoker().spawn(level, mob, player, Sources.PLAYER));
     }
 }
