@@ -3,6 +3,7 @@ package com.github.quiltservertools.ledger.actions
 import com.github.quiltservertools.ledger.utility.TextColorPallet
 import com.github.quiltservertools.ledger.utility.TextLogging
 import com.github.quiltservertools.ledger.utility.literal
+import com.github.quiltservertools.ledger.utility.parseItemStack
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.core.HolderLookup
 import net.minecraft.nbt.TagParser
@@ -16,9 +17,9 @@ class BookEditActionType : AbstractActionType() {
     override fun getTranslationType() = "item"
 
     private fun stack(key: String, registries: HolderLookup.Provider): ItemStack {
-        val tag = extraData?.let { runCatching { TagParser.parseTag(it) }.getOrNull() } ?: return ItemStack.EMPTY
-        if (!tag.contains(key)) return ItemStack.EMPTY
-        return ItemStack.parse(registries, tag.getCompound(key)).orElse(ItemStack.EMPTY)
+        val tag = extraData?.let { runCatching { TagParser.parseCompoundFully(it) }.getOrNull() } ?: return ItemStack.EMPTY
+        val book = tag.getCompound(key).orElse(null) ?: return ItemStack.EMPTY
+        return parseItemStack(registries, book)
     }
 
     override fun getObjectMessage(source: CommandSourceStack): Component {
@@ -50,7 +51,7 @@ class BookEditActionType : AbstractActionType() {
         }
 
         return message.setStyle(TextColorPallet.secondaryVariant).withStyle {
-            it.withHoverEvent(HoverEvent(HoverEvent.Action.SHOW_TEXT, hover))
+            it.withHoverEvent(HoverEvent.ShowText(hover))
         }
     }
 

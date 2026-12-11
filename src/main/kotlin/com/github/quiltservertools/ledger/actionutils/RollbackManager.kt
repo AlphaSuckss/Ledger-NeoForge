@@ -5,7 +5,6 @@ import com.github.quiltservertools.ledger.actions.ActionType
 import com.github.quiltservertools.ledger.actions.ItemChangeActionType
 import com.github.quiltservertools.ledger.actions.MobActionType
 import com.github.quiltservertools.ledger.actions.PlayerDeathActionType
-import com.github.quiltservertools.ledger.compat.create.ContraptionMoveActionType
 import com.github.quiltservertools.ledger.config.RollbackSpec
 import com.github.quiltservertools.ledger.database.DatabaseManager
 import com.github.quiltservertools.ledger.logInfo
@@ -29,12 +28,12 @@ import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.chat.MutableComponent
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
-import net.neoforged.neoforge.common.NeoForge
-import net.neoforged.neoforge.event.server.ServerStoppingEvent
-import net.neoforged.neoforge.event.tick.ServerTickEvent
+import net.minecraftforge.event.TickEvent
+import net.minecraftforge.event.server.ServerStoppingEvent
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.function.Consumer
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.time.Duration.Companion.milliseconds
@@ -97,8 +96,8 @@ object RollbackManager {
     private var costActions = 0L
 
     fun register() {
-        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post::class.java) { tick(it.server) }
-        NeoForge.EVENT_BUS.addListener(ServerStoppingEvent::class.java) { stop() }
+        TickEvent.ServerTickEvent.Post.BUS.addListener(Consumer { tick(it.server) })
+        ServerStoppingEvent.BUS.addListener(Consumer { stop() })
         Ledger.launch {
             for (job in saves) {
                 try {
@@ -135,11 +134,13 @@ object RollbackManager {
         }
     }
 
+    @JvmStatic
+    fun isBusy() = running.isNotEmpty()
+
     fun isMob(action: ActionType) = action is MobActionType
 
     fun canApply(action: ActionType): Boolean = when {
         action is PlayerDeathActionType -> false
-        action is ContraptionMoveActionType -> false
         action is ItemChangeActionType && action.sourceName == Sources.DISPENSER -> false
         else -> true
     }
@@ -653,11 +654,9 @@ object RollbackManager {
     private fun undoButton(): Component = Component.translatable("text.ledger.rollback.button.undo")
         .setStyle(
             TextColorPallet.secondaryVariant.withBold(true)
-                .withClickEvent(ClickEvent(ClickEvent.Action.RUN_COMMAND, "/lg rollback undo"))
+                .withClickEvent(ClickEvent.RunCommand("/lg rollback undo"))
                 .withHoverEvent(
-                    HoverEvent(
-                        HoverEvent.Action.SHOW_TEXT,
-                        Component.translatable("text.ledger.rollback.button.undo.hover")
+                    HoverEvent.ShowText(Component.translatable("text.ledger.rollback.button.undo.hover")
                     )
                 )
         )

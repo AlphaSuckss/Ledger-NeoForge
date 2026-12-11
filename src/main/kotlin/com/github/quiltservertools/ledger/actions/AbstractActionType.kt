@@ -8,13 +8,13 @@ import com.github.quiltservertools.ledger.utility.TextColorPallet
 import com.github.quiltservertools.ledger.utility.literal
 import com.mojang.authlib.GameProfile
 import net.minecraft.ChatFormatting
-import net.minecraft.Util
+import net.minecraft.util.Util
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.level.Level
@@ -25,9 +25,9 @@ abstract class AbstractActionType : ActionType {
     override var id: Int = -1
     override var timestamp: Instant = Instant.now()
     override var pos: BlockPos = BlockPos.ZERO
-    override var world: ResourceLocation? = null
-    override var objectIdentifier: ResourceLocation = ResourceLocation.withDefaultNamespace("air")
-    override var oldObjectIdentifier: ResourceLocation = ResourceLocation.withDefaultNamespace("air")
+    override var world: Identifier? = null
+    override var objectIdentifier: Identifier = Identifier.withDefaultNamespace("air")
+    override var oldObjectIdentifier: Identifier = Identifier.withDefaultNamespace("air")
     override var objectState: String? = null
     override var oldObjectState: String? = null
     override var sourceName: String = Sources.UNKNOWN
@@ -77,9 +77,7 @@ abstract class AbstractActionType : ActionType {
     open fun getActionMessage(): Component = Component.translatable("text.ledger.action.$identifier")
         .withStyle {
             it.withHoverEvent(
-                HoverEvent(
-                    HoverEvent.Action.SHOW_TEXT,
-                    identifier.literal()
+                HoverEvent.ShowText(identifier.literal()
                 )
             )
         }
@@ -91,9 +89,7 @@ abstract class AbstractActionType : ActionType {
         )
     ).setStyle(TextColorPallet.secondaryVariant).withStyle {
         it.withHoverEvent(
-            HoverEvent(
-                HoverEvent.Action.SHOW_TEXT,
-                objectIdentifier.toString().literal()
+            HoverEvent.ShowText(objectIdentifier.toString().literal()
             )
         )
     }
@@ -102,9 +98,7 @@ abstract class AbstractActionType : ActionType {
         .setStyle(TextColorPallet.secondary)
         .withStyle {
             it.withHoverEvent(
-                HoverEvent(
-                    HoverEvent.Action.SHOW_TEXT,
-                    Component.literal(world?.let { "$it\n" } ?: "")
+                HoverEvent.ShowText(Component.literal(world?.let { "$it\n" } ?: "")
                         .append(
                             ClaimCompat.ownerAt(world, pos)?.let {
                                 Component.translatable("text.ledger.action_message.claim", it).append("\n")
@@ -113,9 +107,7 @@ abstract class AbstractActionType : ActionType {
                         .append(Component.translatable("text.ledger.action_message.location.hover"))
                 )
             ).withClickEvent(
-                ClickEvent(
-                    ClickEvent.Action.RUN_COMMAND,
-                    "/lg tp ${world ?: Level.OVERWORLD.location()} ${pos.x} ${pos.y} ${pos.z}"
+                ClickEvent.RunCommand("/lg tp ${world ?: Level.OVERWORLD.identifier()} ${pos.x} ${pos.y} ${pos.z}"
                 )
             )
         }

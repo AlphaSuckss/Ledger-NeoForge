@@ -1,6 +1,6 @@
 package com.github.quiltservertools.ledger.database
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import org.jetbrains.exposed.dao.IntEntity
 import org.jetbrains.exposed.dao.IntEntityClass
 import org.jetbrains.exposed.dao.id.EntityID
@@ -50,7 +50,7 @@ object Tables {
     public val oldObjectTable = ObjectIdentifiers.alias("oldObjects")
 
     class ObjectIdentifier(id: EntityID<Int>) : IntEntity(id) {
-        var identifier by ObjectIdentifiers.identifier.transform({ it.toString() }, { ResourceLocation.tryParse(it)!! })
+        var identifier by ObjectIdentifiers.identifier.transform({ it.toString() }, { Identifier.tryParse(it)!! })
 
         companion object : IntEntityClass<ObjectIdentifier>(ObjectIdentifiers, ObjectIdentifier::class.java, ::ObjectIdentifier)
     }
@@ -113,7 +113,7 @@ object Tables {
     }
 
     class World(id: EntityID<Int>) : IntEntity(id) {
-        var identifier by Worlds.identifier.transform({ it.toString() }, { ResourceLocation.tryParse(it)!! })
+        var identifier by Worlds.identifier.transform({ it.toString() }, { Identifier.tryParse(it)!! })
 
         companion object : IntEntityClass<World>(Worlds, World::class.java, ::World)
     }

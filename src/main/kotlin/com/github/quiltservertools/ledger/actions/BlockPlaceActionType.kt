@@ -3,7 +3,8 @@ package com.github.quiltservertools.ledger.actions
 import com.github.quiltservertools.ledger.utility.TextColorPallet
 import com.github.quiltservertools.ledger.utility.getWorld
 import com.github.quiltservertools.ledger.utility.literal
-import net.minecraft.Util
+import com.github.quiltservertools.ledger.utility.readValues
+import net.minecraft.util.Util
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.nbt.TagParser
 import net.minecraft.network.chat.Component
@@ -27,7 +28,7 @@ class BlockPlaceActionType : BlockChangeActionType() {
         replaceBlock(world, state)
         val data = extraData
         if (state.hasBlockEntity() && !data.isNullOrEmpty()) {
-            world.getBlockEntity(pos)?.loadWithComponents(TagParser.parseTag(data), server.registryAccess())
+            world.getBlockEntity(pos)?.let { be -> readValues("ledger:restore:block@$pos", server.registryAccess(), TagParser.parseCompoundFully(data)) { be.loadWithComponents(it) } }
         }
 
         return true
@@ -40,9 +41,7 @@ class BlockPlaceActionType : BlockChangeActionType() {
         )
     ).setStyle(TextColorPallet.secondaryVariant).withStyle {
         it.withHoverEvent(
-            HoverEvent(
-                HoverEvent.Action.SHOW_TEXT,
-                objectIdentifier.toString().literal()
+            HoverEvent.ShowText(objectIdentifier.toString().literal()
             )
         )
     }

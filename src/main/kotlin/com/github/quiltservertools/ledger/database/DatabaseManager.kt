@@ -26,7 +26,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import net.minecraft.core.BlockPos
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.level.ChunkPos
 import org.jetbrains.exposed.dao.Entity
 import org.jetbrains.exposed.dao.EntityClass
@@ -384,19 +384,19 @@ object DatabaseManager {
             .orderBy(Tables.Actions.id, if (rolledBack) SortOrder.ASC else SortOrder.DESC)
     }
 
-    private val identifiers = ConcurrentHashMap<String, ResourceLocation>()
-    private val worldKeys = ConcurrentHashMap<String, Optional<ResourceLocation>>()
+    private val identifiers = ConcurrentHashMap<String, Identifier>()
+    private val worldKeys = ConcurrentHashMap<String, Optional<Identifier>>()
 
-    private fun identifier(text: String): ResourceLocation {
+    private fun identifier(text: String): Identifier {
         identifiers[text]?.let { return it }
-        val parsed = ResourceLocation.parse(text)
+        val parsed = Identifier.parse(text)
         if (identifiers.size < MAX_CACHED_IDENTIFIERS) identifiers[text] = parsed
         return parsed
     }
 
-    private fun worldKey(text: String): ResourceLocation? {
+    private fun worldKey(text: String): Identifier? {
         worldKeys[text]?.let { return it.orElse(null) }
-        val parsed = Optional.ofNullable(ResourceLocation.tryParse(text))
+        val parsed = Optional.ofNullable(Identifier.tryParse(text))
         if (worldKeys.size < MAX_CACHED_IDENTIFIERS) worldKeys[text] = parsed
         return parsed.orElse(null)
     }
@@ -584,7 +584,7 @@ object DatabaseManager {
         return result
     }
 
-    private fun addObjectParameters(op: Op<Boolean>, objects: Collection<Negatable<ResourceLocation>>?): Op<Boolean> {
+    private fun addObjectParameters(op: Op<Boolean>, objects: Collection<Negatable<Identifier>>?): Op<Boolean> {
         if (objects.isNullOrEmpty()) return op
         val allowed = mutableListOf<EntityID<Int>>()
         val denied = mutableListOf<Negatable<Int>>()
@@ -607,7 +607,7 @@ object DatabaseManager {
         return addParameters(result, denied, Tables.Actions.objectId, Tables.Actions.oldObjectId)
     }
 
-    private fun claimFilter(chunks: Map<ResourceLocation, Set<ChunkPos>>): Op<Boolean> {
+    private fun claimFilter(chunks: Map<Identifier, Set<ChunkPos>>): Op<Boolean> {
         val worlds = mutableListOf<Op<Boolean>>()
         for ((world, claimed) in chunks) {
             val worldId = getWorldId(world) ?: continue
@@ -769,7 +769,7 @@ object DatabaseManager {
         false
     }
 
-    suspend fun registerWorld(identifier: ResourceLocation) =
+    suspend fun registerWorld(identifier: Identifier) =
         execute {
             insertWorld(identifier)
         }
@@ -785,7 +785,7 @@ object DatabaseManager {
             insertOrUpdatePlayer(uuid, name)
         }
 
-    suspend fun insertIdentifiers(identifiers: Collection<ResourceLocation>) =
+    suspend fun insertIdentifiers(identifiers: Collection<Identifier>) =
         execute {
             insertRegKeys(identifiers)
         }
@@ -845,13 +845,13 @@ object DatabaseManager {
         }
     }
 
-    private fun Transaction.insertWorld(identifier: ResourceLocation) {
+    private fun Transaction.insertWorld(identifier: Identifier) {
         Tables.Worlds.insertIgnore {
             it[this.identifier] = identifier.toString()
         }
     }
 
-    private fun Transaction.insertRegKeys(identifiers: Collection<ResourceLocation>) {
+    private fun Transaction.insertRegKeys(identifiers: Collection<Identifier>) {
         Tables.ObjectIdentifiers.batchInsert(identifiers, true) { identifier ->
             this[Tables.ObjectIdentifiers.identifier] = identifier.toString()
         }
@@ -866,7 +866,7 @@ object DatabaseManager {
             this[Tables.Actions.z] = action.pos.z
             this[Tables.Actions.objectId] = getOrCreateRegistryKeyId(action.objectIdentifier)
             this[Tables.Actions.oldObjectId] = getOrCreateRegistryKeyId(action.oldObjectIdentifier)
-            this[Tables.Actions.world] = getOrCreateWorldId(action.world ?: Ledger.server.overworld().dimension().location())
+            this[Tables.Actions.world] = getOrCreateWorldId(action.world ?: Ledger.server.overworld().dimension().identifier())
             this[Tables.Actions.blockState] = action.objectState
             this[Tables.Actions.oldBlockState] = action.oldObjectState
             this[Tables.Actions.sourceName] = getOrCreateSourceId(action.sourceName)
@@ -998,14 +998,14 @@ object DatabaseManager {
     fun getKnownSources() =
         cache.sourceKeys.asMap().keys
 
-    private fun <T> getObjectId(
+    private fun <T : Any> getObjectId(
         obj: T,
         cache: Cache<T, Int>,
         table: EntityClass<Int, Entity<Int>>,
         column: Column<T>
     ): Int? = getObjectId(obj, Function.identity(), cache, table, column)
 
-    private fun <T, S> getObjectId(
+    private fun <T : Any, S> getObjectId(
         obj: T,
         mapper: Function<T, S>,
         cache: Cache<T, Int>,
@@ -1018,7 +1018,7 @@ object DatabaseManager {
         }
     }
 
-    private fun <T> getOrCreateObjectId(
+    private fun <T : Any> getOrCreateObjectId(
         obj: T,
         cache: Cache<T, Int>,
         entity: IntEntityClass<*>,
@@ -1027,7 +1027,7 @@ object DatabaseManager {
     ): Int =
         getOrCreateObjectId(obj, Function.identity(), cache, entity, table, column)
 
-    private fun <T, S> getOrCreateObjectId(
+    private fun <T : Any, S> getOrCreateObjectId(
         obj: T,
         mapper: Function<T, S>,
         cache: Cache<T, Int>,
@@ -1061,20 +1061,20 @@ object DatabaseManager {
             Tables.ActionIdentifiers.actionIdentifier
         )
 
-    private fun getOrCreateRegistryKeyId(identifier: ResourceLocation): Int =
+    private fun getOrCreateRegistryKeyId(identifier: Identifier): Int =
         getOrCreateObjectId(
             identifier,
-            ResourceLocation::toString,
+            Identifier::toString,
             cache.objectIdentifierKeys,
             Tables.ObjectIdentifier,
             Tables.ObjectIdentifiers,
             Tables.ObjectIdentifiers.identifier
         )
 
-    private fun getOrCreateWorldId(identifier: ResourceLocation): Int =
+    private fun getOrCreateWorldId(identifier: Identifier): Int =
         getOrCreateObjectId(
             identifier,
-            ResourceLocation::toString,
+            Identifier::toString,
             cache.worldIdentifierKeys,
             Tables.World,
             Tables.Worlds,
@@ -1095,19 +1095,19 @@ object DatabaseManager {
             Tables.ActionIdentifiers.actionIdentifier
         )
 
-    private fun getRegistryKeyId(identifier: ResourceLocation): Int? =
+    private fun getRegistryKeyId(identifier: Identifier): Int? =
         getObjectId(
             identifier,
-            ResourceLocation::toString,
+            Identifier::toString,
             cache.objectIdentifierKeys,
             Tables.ObjectIdentifier,
             Tables.ObjectIdentifiers.identifier
         )
 
-    private fun getWorldId(identifier: ResourceLocation): Int? =
+    private fun getWorldId(identifier: Identifier): Int? =
         getObjectId(
             identifier,
-            ResourceLocation::toString,
+            Identifier::toString,
             cache.worldIdentifierKeys,
             Tables.World,
             Tables.Worlds.identifier

@@ -49,7 +49,7 @@ public abstract class BedBlockMixin {
         } finally {
             LoggingContext.setBrokenPart(previousPart);
         }
-        if (removed && !world.isClientSide) {
+        if (removed && !world.isClientSide()) {
             BlockBreakCallback.EVENT.invoker().breakBlock(world, removedPos.immutable(), removedState, removedBlockEntity, Sources.INTERACT, player);
             MultiBlockLogging.logBrokenPart(world, removedPos, removedState, Sources.INTERACT, player);
         }
