@@ -27,6 +27,9 @@ object LoggingContext {
     var brokenPart: BlockPos? = null
 
     @JvmStatic
+    var sleeper: Player? = null
+
+    @JvmStatic
     var dispensing: Boolean = false
 
     @JvmStatic

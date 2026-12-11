@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerPlayerGameMode;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Final;
@@ -32,7 +33,7 @@ public abstract class ServerPlayerGameModeMixin {
             method = "destroyBlock",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/server/level/ServerPlayerGameMode;removeBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)Z"
+                    target = "Lnet/minecraft/server/level/ServerPlayerGameMode;removeBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;ZLnet/minecraft/world/item/ItemStack;)Z"
             )
     )
     private boolean ledger$afterBlockBreak(
@@ -40,6 +41,7 @@ public abstract class ServerPlayerGameModeMixin {
             BlockPos pos,
             BlockState state,
             boolean canHarvest,
+            ItemStack toolStack,
             Operation<Boolean> original,
             @Local(ordinal = 0) BlockState originalState,
             @Local BlockEntity blockEntity
@@ -49,7 +51,7 @@ public abstract class ServerPlayerGameModeMixin {
         LoggingContext.setBrokenPart(LoggingContext.multiBlocks() ? MultiBlockLogging.otherPartPos(originalState, pos) : null);
         boolean removed;
         try {
-            removed = original.call(instance, pos, state, canHarvest);
+            removed = original.call(instance, pos, state, canHarvest, toolStack);
         } finally {
             LoggingContext.setBreaker(null);
             LoggingContext.setBrokenPart(null);

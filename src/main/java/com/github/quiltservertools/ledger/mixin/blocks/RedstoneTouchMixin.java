@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class RedstoneTouchMixin {
     @Inject(method = "useWithoutItem", at = @At("HEAD"))
     private void ledgerRecordRedstoneTouch(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hit, CallbackInfoReturnable<InteractionResult> cir) {
-        if (!world.isClientSide && LoggingContext.pistons()) {
+        if (!world.isClientSide() && LoggingContext.pistons()) {
             LoggingContext.recordRedstoneTouch(player, world, pos);
         }
     }

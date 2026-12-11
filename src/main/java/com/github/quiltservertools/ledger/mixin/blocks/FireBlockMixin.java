@@ -39,7 +39,7 @@ public abstract class FireBlockMixin {
             method = "checkBurnOut",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"
+                    target = "Lnet/minecraft/world/level/Level;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z"
             )
     )
     private void ledgerBlockBurnReplaceInvoker(Level world, BlockPos pos, int spreadFactor, RandomSource random, int currentAge, Direction face, CallbackInfo ci, @Local BlockState blockState) {
@@ -52,12 +52,12 @@ public abstract class FireBlockMixin {
             method = "tick",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/server/level/ServerLevel;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"
+                    target = "Lnet/minecraft/server/level/ServerLevel;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z"
             )
     )
-    private boolean ledgerLogFireSpread(ServerLevel world, BlockPos targetPos, BlockState fireState, int flags, Operation<Boolean> original, @Local(argsOnly = true) BlockPos pos) {
+    private boolean ledgerLogFireSpread(ServerLevel world, BlockPos targetPos, BlockState fireState, Operation<Boolean> original, @Local(argsOnly = true) BlockPos pos) {
         boolean spread = !targetPos.equals(pos) && world.getBlockState(targetPos).isAir();
-        boolean result = original.call(world, targetPos, fireState, flags);
+        boolean result = original.call(world, targetPos, fireState);
         if (result && spread && LoggingContext.fireSpread()) {
             BlockPlaceCallback.EVENT.invoker().place(world, targetPos.immutable(), world.getBlockState(targetPos), null, Sources.FIRE);
         }

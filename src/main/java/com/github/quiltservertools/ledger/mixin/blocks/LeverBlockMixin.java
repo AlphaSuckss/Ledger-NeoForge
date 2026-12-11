@@ -28,13 +28,13 @@ public abstract class LeverBlockMixin {
         }
     }
 
-    @WrapOperation(method = "pull", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
-    public boolean logLeverUse(Level instance, BlockPos setPos, BlockState newState, int flags, Operation<Boolean> original, BlockState state, Level world, BlockPos pos, Player playerEntity) {
+    @WrapOperation(method = "pull", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z"))
+    public boolean logLeverUse(Level instance, BlockPos setPos, BlockState newState, Operation<Boolean> original, BlockState state, Level world, BlockPos pos, Player playerEntity) {
         Player player = playerEntity != null ? playerEntity : activePlayer;
         if (player != null) {
             BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, world.getBlockState(pos), newState, null, null, player);
         }
 
-        return original.call(instance, setPos, newState, flags);
+        return original.call(instance, setPos, newState);
     }
 }

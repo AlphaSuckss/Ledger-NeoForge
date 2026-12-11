@@ -6,7 +6,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -14,9 +14,9 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class ContainerClickMixin {
     @WrapOperation(
             method = "handleContainerClick",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/inventory/AbstractContainerMenu;clicked(IILnet/minecraft/world/inventory/ClickType;Lnet/minecraft/world/entity/player/Player;)V")
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/inventory/AbstractContainerMenu;clicked(IILnet/minecraft/world/inventory/ContainerInput;Lnet/minecraft/world/entity/player/Player;)V")
     )
-    private void ledger$trackClick(AbstractContainerMenu menu, int slot, int button, ClickType type, Player player, Operation<Void> original) {
+    private void ledger$trackClick(AbstractContainerMenu menu, int slot, int button, ContainerInput type, Player player, Operation<Void> original) {
         VirtualContainers.beforeClick(menu, player);
         try {
             original.call(menu, slot, button, type, player);

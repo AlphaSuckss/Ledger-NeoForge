@@ -3,7 +3,7 @@ package com.github.quiltservertools.ledger.config
 import com.github.quiltservertools.ledger.logWarn
 import com.uchuhimo.konf.ConfigSpec
 import com.uchuhimo.konf.Item
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 object LedgerSettings {
     private val flagSpecs: List<ConfigSpec> = listOf(ActionsSpec, CompatSpec, NetworkingSpec, DatabaseSpec)
@@ -16,11 +16,11 @@ object LedgerSettings {
         private set
 
     @Volatile
-    var worldBlacklist: Set<ResourceLocation> = emptySet()
+    var worldBlacklist: Set<Identifier> = emptySet()
         private set
 
     @Volatile
-    var objectBlacklist: Set<ResourceLocation> = emptySet()
+    var objectBlacklist: Set<Identifier> = emptySet()
         private set
 
     @Volatile
@@ -75,19 +75,19 @@ object LedgerSettings {
 
     fun isTargetBlacklisted(
         type: String,
-        objectId: ResourceLocation,
-        oldObjectId: ResourceLocation,
-        world: ResourceLocation?
+        objectId: Identifier,
+        oldObjectId: Identifier,
+        world: Identifier?
     ): Boolean = typeBlacklist.contains(type) ||
         objectBlacklist.isNotEmpty() && (objectBlacklist.contains(objectId) || objectBlacklist.contains(oldObjectId)) ||
         world != null && worldBlacklist.contains(world)
 
     fun isBlacklisted(
         type: String,
-        objectId: ResourceLocation,
-        oldObjectId: ResourceLocation,
+        objectId: Identifier,
+        oldObjectId: Identifier,
         source: String,
-        world: ResourceLocation?
+        world: Identifier?
     ): Boolean = isTargetBlacklisted(type, objectId, oldObjectId, world) || sourceBlacklist.contains(source)
 
     private const val DEFAULT_BATCH_SIZE = 1000

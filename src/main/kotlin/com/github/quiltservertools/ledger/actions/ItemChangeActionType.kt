@@ -9,7 +9,7 @@ import com.github.quiltservertools.ledger.utility.getOtherChestSide
 import com.github.quiltservertools.ledger.utility.getWorld
 import com.github.quiltservertools.ledger.utility.literal
 import com.github.quiltservertools.ledger.utility.removeMatchingItem
-import net.minecraft.Util
+import net.minecraft.util.Util
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
@@ -21,8 +21,8 @@ import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.Container
 import net.minecraft.world.WorldlyContainerHolder
 import net.minecraft.world.item.BlockItem
-import net.minecraft.world.item.ItemNameBlockItem
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.ItemStackTemplate
 import net.minecraft.world.item.Items
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.ChestBlock
@@ -33,8 +33,8 @@ import net.neoforged.neoforge.capabilities.Capabilities
 
 abstract class ItemChangeActionType : AbstractActionType() {
     override fun getTranslationType(): String {
-        val item = BuiltInRegistries.ITEM.get(objectIdentifier)
-        return if (item is BlockItem && item !is ItemNameBlockItem) {
+        val item = BuiltInRegistries.ITEM.getValue(objectIdentifier)
+        return if (item is BlockItem && item.descriptionId.startsWith("block.")) {
             "block"
         } else {
             "item"
@@ -59,10 +59,7 @@ abstract class ItemChangeActionType : AbstractActionType() {
             )
         ).setStyle(TextColorPallet.secondaryVariant).withStyle {
             it.withHoverEvent(
-                HoverEvent(
-                    HoverEvent.Action.SHOW_ITEM,
-                    HoverEvent.ItemStackInfo(stack)
-                )
+                HoverEvent.ShowItem(ItemStackTemplate(stack.item, stack.componentsPatch))
             )
         }
 
@@ -71,7 +68,7 @@ abstract class ItemChangeActionType : AbstractActionType() {
     }
 
     protected fun previewItemChange(preview: Preview, player: ServerPlayer, insert: Boolean) {
-        val world = player.server.getWorld(world)
+        val world = player.level().server.getWorld(world)
         val state = world?.getBlockState(pos)
         state?.`is`(Blocks.CHEST)?.let {
             if (it) {
@@ -87,7 +84,7 @@ abstract class ItemChangeActionType : AbstractActionType() {
     private fun addPreview(preview: Preview, player: ServerPlayer, pos: BlockPos, insert: Boolean) {
         preview.modifiedItems.compute(pos) { _, list ->
             list ?: mutableListOf()
-        }?.add(Pair(getStack(player.server), insert))
+        }?.add(Pair(getStack(player.level().server), insert))
     }
 
     private fun getInventory(world: ServerLevel): Container? {
@@ -125,7 +122,7 @@ abstract class ItemChangeActionType : AbstractActionType() {
                     return true
                 }
             }
-            world.getCapability(Capabilities.ItemHandler.BLOCK, pos, null)?.let { return removeMatchingItem(rollbackStack, it) }
+            world.getCapability(Capabilities.Item.BLOCK, pos, null)?.let { return removeMatchingItem(rollbackStack, it) }
         }
 
         return false
@@ -147,7 +144,7 @@ abstract class ItemChangeActionType : AbstractActionType() {
                     return true
                 }
             }
-            world.getCapability(Capabilities.ItemHandler.BLOCK, pos, null)?.let { return addItem(rollbackStack, it) }
+            world.getCapability(Capabilities.Item.BLOCK, pos, null)?.let { return addItem(rollbackStack, it) }
         }
 
         return false

@@ -12,8 +12,9 @@ import net.minecraft.commands.CommandSourceStack
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.network.chat.Component
+import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.player.Player
-import net.minecraft.world.level.block.BedBlock
+import net.minecraft.world.level.block.AbstractBedBlock
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.ChestBlock
 import net.minecraft.world.level.block.DoorBlock
@@ -31,12 +32,11 @@ fun Player.isInspecting() = inspectingUsers.contains(this.uuid)
 
 fun Player.inspectOn(): Int {
     inspectingUsers.add(this.uuid)
-    this.displayClientMessage(
+    this.sendSystemMessage(
         Component.translatable(
             "text.ledger.inspect.toggle",
             "text.ledger.inspect.on".translate().withStyle(ChatFormatting.GREEN)
-        ).setStyle(TextColorPallet.secondary),
-        false
+        ).setStyle(TextColorPallet.secondary)
     )
 
     return 1
@@ -44,12 +44,11 @@ fun Player.inspectOn(): Int {
 
 fun Player.inspectOff(): Int {
     inspectingUsers.remove(this.uuid)
-    this.displayClientMessage(
+    this.sendSystemMessage(
         Component.translatable(
             "text.ledger.inspect.toggle",
             "text.ledger.inspect.off".translate().withStyle(ChatFormatting.RED)
-        ).setStyle(TextColorPallet.secondary),
-        false
+        ).setStyle(TextColorPallet.secondary)
     )
 
     return 1
@@ -80,7 +79,7 @@ fun CommandSourceStack.inspectBlock(pos: BlockPos) {
         getOtherDoorHalf(state, pos).let {
             area = BoundingBox.fromCorners(pos, it)
         }
-    } else if (state.block is BedBlock) {
+    } else if (state.block is AbstractBedBlock) {
         getOtherBedPart(state, pos).let {
             area = BoundingBox.fromCorners(pos, it)
         }
@@ -89,7 +88,7 @@ fun CommandSourceStack.inspectBlock(pos: BlockPos) {
     val job = Ledger.launch(start = CoroutineStart.LAZY) {
         val params = ActionSearchParams.build {
             bounds = area
-            worlds = mutableSetOf(Negatable.allow(source.level.dimension().location()))
+            worlds = mutableSetOf(Negatable.allow(source.level.dimension().identifier()))
         }
 
         Ledger.searchCache[source.textName] = params
@@ -149,8 +148,8 @@ private fun getOtherDoorHalf(state: BlockState, pos: BlockPos): BlockPos {
 }
 
 private fun getOtherBedPart(state: BlockState, pos: BlockPos): BlockPos {
-    val part = state.getValue(BedBlock.PART)
-    val direction = state.getValue(BedBlock.FACING)
+    val part = state.getValue(AbstractBedBlock.PART)
+    val direction = state.getValue(AbstractBedBlock.FACING)
     return if (part == BedPart.FOOT) {
         pos.relative(direction)
     } else {
@@ -158,7 +157,7 @@ private fun getOtherBedPart(state: BlockState, pos: BlockPos): BlockPos {
     }
 }
 
-suspend fun Player.getInspectResults(pos: BlockPos): SearchResults {
+suspend fun ServerPlayer.getInspectResults(pos: BlockPos): SearchResults {
     val source = this.createCommandSourceStack()
     val params = ActionSearchParams.build {
         bounds = BoundingBox(pos)

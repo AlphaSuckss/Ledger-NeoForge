@@ -25,7 +25,7 @@ fun registerWorldEventListeners() {
 
 fun onWorldLoad(world: ServerLevel) {
     Ledger.launch {
-        DatabaseManager.registerWorld(world.dimension().location())
+        DatabaseManager.registerWorld(world.dimension().identifier())
     }
 }
 

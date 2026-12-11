@@ -18,7 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -51,12 +51,12 @@ public abstract class ScreenHandlerMixin implements HandlerWithContext {
     }
 
     @Inject(method = "doClick", at = @At(value = "HEAD"))
-    private void internalOnSlotClickGetPlayer(int slotIndex, int button, ClickType actionType, Player player, CallbackInfo ci) {
+    private void internalOnSlotClickGetPlayer(int slotIndex, int button, ContainerInput actionType, Player player, CallbackInfo ci) {
         this.player = (ServerPlayer) player;
     }
 
     @Inject(method = "clicked", at = @At(value = "HEAD"))
-    private void ledgerSlotClickGetPlayer(int slotIndex, int button, ClickType actionType, Player player, CallbackInfo ci) {
+    private void ledgerSlotClickGetPlayer(int slotIndex, int button, ContainerInput actionType, Player player, CallbackInfo ci) {
         this.player = (ServerPlayer) player;
     }
 
@@ -67,7 +67,7 @@ public abstract class ScreenHandlerMixin implements HandlerWithContext {
 
     @Inject(method = "removed", at = @At(value = "RETURN"))
     private void ledgerCloseScreenLogChanges(Player player, CallbackInfo ci) {
-        if (!player.level().isClientSide && !LoggingContext.isMenuBlacklisted((AbstractContainerMenu) (Object) this)) {
+        if (!player.level().isClientSide() && !LoggingContext.isMenuBlacklisted((AbstractContainerMenu) (Object) this)) {
             for (var entry : changedStacks.entrySet()) {
                 logChanges(entry.getKey(), entry.getValue(), player);
             }

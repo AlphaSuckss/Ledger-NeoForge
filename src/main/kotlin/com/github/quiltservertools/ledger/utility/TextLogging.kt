@@ -17,10 +17,10 @@ private const val BACK_TEXT = "back_text"
 
 object TextLogging {
     fun signLines(tag: CompoundTag?, key: String, registries: HolderLookup.Provider): List<String> {
-        if (tag == null || !tag.contains(key)) return emptyList()
-        val text = SignText.DIRECT_CODEC.parse(
+        val signTag = tag?.getCompound(key)?.orElse(null) ?: return emptyList()
+        val text = SignText.CODEC.parse(
             registries.createSerializationContext(NbtOps.INSTANCE),
-            tag.getCompound(key)
+            signTag
         ).result().orElse(null) ?: return emptyList()
         return text.getMessages(false).map { it.string }
     }
@@ -76,6 +76,6 @@ object TextLogging {
         val hover = bookHover(stack) ?: return null
         return Component.translatable("text.ledger.book.text")
             .setStyle(TextColorPallet.secondary)
-            .withStyle { it.withHoverEvent(HoverEvent(HoverEvent.Action.SHOW_TEXT, hover)) }
+            .withStyle { it.withHoverEvent(HoverEvent.ShowText(hover)) }
     }
 }

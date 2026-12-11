@@ -2,8 +2,9 @@ package com.github.quiltservertools.ledger.utility
 
 import net.minecraft.world.Container
 import net.minecraft.world.item.ItemStack
-import net.neoforged.neoforge.items.IItemHandler
-import net.neoforged.neoforge.items.ItemHandlerHelper
+import net.neoforged.neoforge.transfer.ResourceHandler
+import net.neoforged.neoforge.transfer.item.ItemResource
+import net.neoforged.neoforge.transfer.transaction.Transaction
 
 fun addItem(rollbackStack: ItemStack, inventory: Container): Boolean {
     var matchingCountLeft = 0
@@ -76,27 +77,20 @@ fun removeMatchingItem(rollbackStack: ItemStack, inventory: Container): Boolean 
     return false
 }
 
-fun addItem(rollbackStack: ItemStack, handler: IItemHandler): Boolean {
-    if (!ItemHandlerHelper.insertItemStacked(handler, rollbackStack.copy(), true).isEmpty) return false
-    return ItemHandlerHelper.insertItemStacked(handler, rollbackStack.copy(), false).isEmpty
+fun addItem(rollbackStack: ItemStack, handler: ResourceHandler<ItemResource>): Boolean {
+    if (rollbackStack.isEmpty) return false
+    Transaction.open(null).use { transaction ->
+        if (handler.insert(ItemResource.of(rollbackStack), rollbackStack.count, transaction) < rollbackStack.count) return false
+        transaction.commit()
+    }
+    return true
 }
 
-fun removeMatchingItem(rollbackStack: ItemStack, handler: IItemHandler): Boolean {
-    var matchingCount = 0
-    for (i in 0 until handler.slots) {
-        val stack = handler.getStackInSlot(i)
-        if (ItemStack.isSameItemSameComponents(stack, rollbackStack)) {
-            matchingCount += handler.extractItem(i, stack.count, true).count
-        }
+fun removeMatchingItem(rollbackStack: ItemStack, handler: ResourceHandler<ItemResource>): Boolean {
+    if (rollbackStack.isEmpty) return false
+    Transaction.open(null).use { transaction ->
+        if (handler.extract(ItemResource.of(rollbackStack), rollbackStack.count, transaction) < rollbackStack.count) return false
+        transaction.commit()
     }
-    if (matchingCount < rollbackStack.count) return false
-
-    var requiredCount = rollbackStack.count
-    for (i in 0 until handler.slots) {
-        if (requiredCount <= 0) break
-        if (ItemStack.isSameItemSameComponents(handler.getStackInSlot(i), rollbackStack)) {
-            requiredCount -= handler.extractItem(i, requiredCount, false).count
-        }
-    }
-    return requiredCount <= 0
+    return true
 }

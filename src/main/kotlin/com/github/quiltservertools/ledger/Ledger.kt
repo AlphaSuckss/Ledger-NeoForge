@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import net.minecraft.core.registries.BuiltInRegistries
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.MinecraftServer
 import net.neoforged.fml.ModList
 import net.neoforged.fml.common.Mod
@@ -80,7 +80,7 @@ object Ledger : CoroutineScope {
     override val coroutineContext: CoroutineContext = Dispatchers.Default + CoroutineName("Ledger")
 
     init {
-        if (FMLEnvironment.dist.isDedicatedServer) {
+        if (FMLEnvironment.getDist().isDedicatedServer) {
             onInitializeServer()
         } else {
             logger.info("Ledger only runs on dedicated servers, it does nothing here")
@@ -123,7 +123,7 @@ object Ledger : CoroutineScope {
         Compat.init()
 
         Ledger.launch {
-            val idSet = setOf<ResourceLocation>()
+            val idSet = setOf<Identifier>()
                 .plus(BuiltInRegistries.BLOCK.keySet())
                 .plus(BuiltInRegistries.ITEM.keySet())
                 .plus(BuiltInRegistries.ENTITY_TYPE.keySet())
@@ -182,7 +182,7 @@ object Ledger : CoroutineScope {
         registerEntityListeners()
     }
 
-    fun identifier(path: String): ResourceLocation = ResourceLocation.fromNamespaceAndPath(MOD_ID, path)
+    fun identifier(path: String): Identifier = Identifier.fromNamespaceAndPath(MOD_ID, path)
 }
 
 fun logDebug(message: String) = Ledger.logger.debug(message)

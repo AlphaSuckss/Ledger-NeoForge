@@ -1,7 +1,7 @@
 plugins {
     id 'java-library'
-    id 'net.neoforged.moddev' version '2.0.148'
-    id 'org.jetbrains.kotlin.jvm' version '2.2.20'
+    id 'net.neoforged.moddev' version '2.0.150'
+    id 'org.jetbrains.kotlin.jvm' version '2.3.10'
     id 'com.gradleup.shadow' version '8.3.9'
 }
 
@@ -9,8 +9,8 @@ version = "${mod_version}+neoforge-${minecraft_version}"
 group = 'dev.alphasucks.ledger'
 base { archivesName = 'ledger' }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
-kotlin.jvmToolchain(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+kotlin.jvmToolchain(25)
 
 configurations {
     shade {
@@ -24,10 +24,6 @@ configurations {
 
 neoForge {
     version = project.neo_version
-    parchment {
-        mappingsVersion = project.parchment_mappings_version
-        minecraftVersion = project.parchment_minecraft_version
-    }
     runs {
         server {
             server()
@@ -48,10 +44,6 @@ repositories {
         forRepository { maven { url = 'https://api.modrinth.com/maven' } }
         filter { includeGroup 'maven.modrinth' }
     }
-    exclusiveContent {
-        forRepository { maven { url = 'https://cursemaven.com' } }
-        filter { includeGroup 'curse.maven' }
-    }
 }
 
 dependencies {
@@ -67,15 +59,10 @@ dependencies {
     ].each {
         implementation it
         shade it
-        additionalRuntimeClasspath(it) {
-            exclude group: 'org.jetbrains.kotlin'
-            exclude group: 'org.jetbrains.kotlinx'
-        }
     }
 
     implementation('com.zaxxer:HikariCP:7.0.2') { exclude group: 'org.slf4j' }
     shade 'com.zaxxer:HikariCP:7.0.2'
-    additionalRuntimeClasspath('com.zaxxer:HikariCP:7.0.2') { exclude group: 'org.slf4j' }
 
     jarJar(implementation('org.xerial:sqlite-jdbc')) {
         version {
@@ -83,7 +70,6 @@ dependencies {
             prefer '3.44.1.0'
         }
     }
-    additionalRuntimeClasspath 'org.xerial:sqlite-jdbc:3.44.1.0'
 
     [
         'com.h2database:h2:2.3.232': '[2.3.232,2.4)',
@@ -99,20 +85,16 @@ dependencies {
                 prefer driverVersion
             }
         }
-        additionalRuntimeClasspath(notation) { transitive = false }
     }
-    compileOnly 'maven.modrinth:create:6.0.10+mc1.21.1'
-    compileOnly 'maven.modrinth:open-parties-and-claims:neoforge-1.21.1-0.34.1'
-    compileOnly 'curse.maven:ftb-chunks-forge-314906:10122163'
-    compileOnly 'curse.maven:ftb-teams-forge-404468:9434081'
-    compileOnly 'curse.maven:ftb-library-forge-404465:10116940'
+    compileOnly 'maven.modrinth:open-parties-and-claims:neoforge-26.3-0.34.1'
 }
 
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
 var modProperties = [
     mod_version   : mod_version,
-    neo_version   : neo_version,
+    neo_version_range : neo_version_range,
+    minecraft_version_range : minecraft_version_range,
     kff_version   : kff_version,
 ]
 processResources {

@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-@Mixin(targets = "net.minecraft.world.entity.animal.Rabbit$RaidGardenGoal")
+@Mixin(targets = "net.minecraft.world.entity.animal.rabbit.Rabbit$RaidGardenGoal")
 public abstract class RabbitRaidGardenGoalMixin extends MoveToBlockGoal {
     public RabbitRaidGardenGoalMixin(PathfinderMob mob, double speedModifier, int searchRange) {
         super(mob, speedModifier, searchRange);
