@@ -4,24 +4,21 @@ import com.github.quiltservertools.ledger.actions.ActionType
 import com.github.quiltservertools.ledger.database.ActionQueueService
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.ListTag
-import net.minecraft.nbt.Tag
 import net.minecraft.nbt.TagParser
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.Mob
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
-import net.neoforged.bus.api.EventPriority
-import net.neoforged.neoforge.common.NeoForge
-import net.neoforged.neoforge.event.entity.living.LivingDropsEvent
+import net.minecraftforge.common.MinecraftForge
+import net.minecraftforge.event.entity.living.LivingDropsEvent
+import net.minecraftforge.eventbus.api.EventPriority
 import java.util.IdentityHashMap
 
 object DeathDrops {
     private const val SLOT = "Slot"
     private const val CHESTED = "ChestedHorse"
-    private const val HAND_ITEMS = "HandItems"
-    private const val ARMOR_ITEMS = "ArmorItems"
-    private const val BODY_ARMOR = "body_armor_item"
+    private const val EQUIPMENT = "equipment"
 
     private class Death {
         val actions = ArrayList<ActionType>()
@@ -32,7 +29,7 @@ object DeathDrops {
     private val dying = IdentityHashMap<LivingEntity, Death>()
 
     fun register() {
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, LivingDropsEvent::class.java) { event ->
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, LivingDropsEvent::class.java) { event ->
             val death = dying[event.entity] ?: return@addListener
             if (event.isCanceled) {
                 death.dropsLost = true
@@ -69,11 +66,11 @@ object DeathDrops {
     private fun strip(data: String?, entity: LivingEntity, drops: List<ItemStack>): String? {
         if (data.isNullOrEmpty()) return data
         val registries = entity.registryAccess()
-        val tag = runCatching { TagParser.parseTag(data) }.getOrNull() ?: return data
+        val tag = runCatching { TagParser.parseCompoundFully(data) }.getOrNull() ?: return data
         val remaining = drops.filter { !it.isEmpty }.map { it.save(registries) as CompoundTag }.toMutableList()
         val clearedSlots = entity is Mob && clearEmptiedSlots(tag, entity, remaining)
         if (remaining.isEmpty()) return if (clearedSlots) tag.toString() else data
-        if (tag.getBoolean(CHESTED) && remaining.removeIf(::isChest)) {
+        if (tag.getBooleanOr(CHESTED, false) && remaining.removeIf(::isChest)) {
             tag.putBoolean(CHESTED, false)
         }
         stripCompound(tag, remaining)
@@ -81,35 +78,24 @@ object DeathDrops {
     }
 
     private fun clearEmptiedSlots(tag: CompoundTag, mob: Mob, remaining: MutableList<CompoundTag>): Boolean {
+        val equipment = tag.getCompound(EQUIPMENT).orElse(null) ?: return false
         var changed = false
-        val slots = listOf(
-            HAND_ITEMS to listOf(EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND),
-            ARMOR_ITEMS to listOf(EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD)
-        )
-        for ((key, equipment) in slots) {
-            val list = tag.getList(key, Tag.TAG_COMPOUND.toInt())
-            for ((index, slot) in equipment.withIndex()) {
-                if (index >= list.size) break
-                val saved = list.getCompound(index)
-                if (saved.isEmpty || !mob.getItemBySlot(slot).isEmpty) continue
-                matches(saved, remaining)
-                list[index] = CompoundTag()
-                changed = true
-            }
-        }
-        if (tag.contains(BODY_ARMOR) && mob.getItemBySlot(EquipmentSlot.BODY).isEmpty) {
-            matches(tag.getCompound(BODY_ARMOR), remaining)
-            tag.remove(BODY_ARMOR)
+        for (slot in EquipmentSlot.entries) {
+            val saved = equipment.getCompound(slot.serializedName).orElse(null) ?: continue
+            if (!mob.getItemBySlot(slot).isEmpty) continue
+            matches(saved, remaining)
+            equipment.remove(slot.serializedName)
             changed = true
         }
+        if (equipment.isEmpty) tag.remove(EQUIPMENT)
         return changed
     }
 
     private fun isChest(tag: CompoundTag) =
-        tag.getString("id") == Items.CHEST.builtInRegistryHolder().key().location().toString() && tag.getInt("count") == 1
+        tag.getStringOr("id", "") == Items.CHEST.builtInRegistryHolder().key().location().toString() && tag.getIntOr("count", 1) == 1
 
     private fun matches(tag: CompoundTag, remaining: MutableList<CompoundTag>): Boolean {
-        if (!tag.contains("id", Tag.TAG_STRING.toInt())) return false
+        if (tag.getString("id").isEmpty) return false
         val item = tag.copy().also { it.remove(SLOT) }
         val index = remaining.indexOfFirst { it == item }
         if (index < 0) return false
@@ -118,11 +104,12 @@ object DeathDrops {
     }
 
     private fun stripCompound(tag: CompoundTag, remaining: MutableList<CompoundTag>) {
-        for (key in tag.allKeys.toList()) {
+        for (key in tag.keySet().toList()) {
             if (remaining.isEmpty()) return
             when (val child = tag.get(key)) {
                 is CompoundTag -> if (matches(child, remaining)) tag.remove(key) else stripCompound(child, remaining)
                 is ListTag -> stripList(child, remaining)
+                else -> {}
             }
         }
     }

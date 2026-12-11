@@ -2,6 +2,7 @@ package com.github.quiltservertools.ledger.actions
 
 import com.github.quiltservertools.ledger.utility.TextColorPallet
 import com.github.quiltservertools.ledger.utility.UUID
+import com.github.quiltservertools.ledger.utility.getUuidOrNull
 import com.github.quiltservertools.ledger.utility.getWorld
 import com.github.quiltservertools.ledger.utility.literal
 import com.mojang.brigadier.exceptions.CommandSyntaxException
@@ -18,7 +19,6 @@ import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.decoration.HangingEntity
 import net.minecraft.world.entity.decoration.ItemFrame
 import net.minecraft.world.item.BlockItem
-import net.minecraft.world.item.ItemNameBlockItem
 import net.minecraft.world.item.ItemStack
 
 class EntityChangeActionType : AbstractActionType() {
@@ -26,7 +26,7 @@ class EntityChangeActionType : AbstractActionType() {
 
     override fun getTranslationType(): String {
         val item = getStack(RegistryAccess.EMPTY).item
-        return if (item is BlockItem && item !is ItemNameBlockItem) {
+        return if (item is BlockItem && item.descriptionId.startsWith("block.")) {
             "block"
         } else {
             "item"
@@ -36,10 +36,10 @@ class EntityChangeActionType : AbstractActionType() {
     private fun getStack(registryManager: RegistryAccess): ItemStack {
         if (extraData == null) return ItemStack.EMPTY
         try {
-            val itemTag = TagParser.parseTag(extraData)
+            val itemTag = TagParser.parseCompoundFully(extraData)
             return ItemStack.parse(registryManager, itemTag).orElse(ItemStack.EMPTY)
         } catch (_: CommandSyntaxException) {
-            val item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(extraData))
+            val item = BuiltInRegistries.ITEM.getValue(ResourceLocation.parse(extraData))
             return item.defaultInstance
         }
     }
@@ -54,9 +54,7 @@ class EntityChangeActionType : AbstractActionType() {
                 )
             ).setStyle(TextColorPallet.secondaryVariant).withStyle {
                 it.withHoverEvent(
-                    HoverEvent(
-                        HoverEvent.Action.SHOW_TEXT,
-                        objectIdentifier.toString().literal()
+                    HoverEvent.ShowText(objectIdentifier.toString().literal()
                     )
                 )
             }
@@ -67,13 +65,10 @@ class EntityChangeActionType : AbstractActionType() {
             text.append(Component.literal(" ").append(Component.translatable("text.ledger.action_message.with")).append(" "))
             text.append(
                 Component.translatable(
-                    stack.descriptionId
+                    stack.item.descriptionId
                 ).setStyle(TextColorPallet.secondaryVariant).withStyle {
                     it.withHoverEvent(
-                        HoverEvent(
-                            HoverEvent.Action.SHOW_ITEM,
-                            HoverEvent.ItemStackInfo(stack)
-                        )
+                        HoverEvent.ShowItem(stack)
                     )
                 }
             )
@@ -84,8 +79,8 @@ class EntityChangeActionType : AbstractActionType() {
     override fun rollback(server: MinecraftServer): Boolean {
         val world = server.getWorld(world)
 
-        val oldEntity = TagParser.parseTag(oldObjectState)
-        val uuid = oldEntity!!.getUUID(UUID) ?: return false
+        val oldEntity = TagParser.parseCompoundFully(oldObjectState)
+        val uuid = oldEntity.getUuidOrNull(UUID) ?: return false
         val entity = world?.getEntity(uuid)
 
         if (entity != null) {
@@ -103,8 +98,8 @@ class EntityChangeActionType : AbstractActionType() {
 
     override fun restore(server: MinecraftServer): Boolean {
         val world = server.getWorld(world)
-        val newEntity = TagParser.parseTag(objectState)
-        val uuid = newEntity!!.getUUID(UUID) ?: return false
+        val newEntity = TagParser.parseCompoundFully(objectState)
+        val uuid = newEntity.getUuidOrNull(UUID) ?: return false
         val entity = world?.getEntity(uuid)
 
         if (entity != null) {

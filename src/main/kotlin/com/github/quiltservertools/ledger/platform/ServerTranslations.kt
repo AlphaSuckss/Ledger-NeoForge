@@ -10,7 +10,7 @@ import net.minecraft.network.chat.MutableComponent
 import net.minecraft.network.chat.Style
 import net.minecraft.network.chat.contents.TranslatableContents
 import net.minecraft.server.level.ServerPlayer
-import net.neoforged.fml.ModList
+import net.minecraftforge.fml.ModList
 import java.nio.file.Files
 import kotlin.io.path.extension
 import kotlin.io.path.inputStream
@@ -57,7 +57,7 @@ object ServerTranslations {
             if (contents.key in keys) return true
             if (contents.args.any { it is Component && hasLedgerText(it) }) return true
         }
-        val hover = component.style.hoverEvent?.getValue(HoverEvent.Action.SHOW_TEXT)
+        val hover = (component.style.hoverEvent as? HoverEvent.ShowText)?.value
         if (hover != null && hasLedgerText(hover)) return true
         return component.siblings.any { hasLedgerText(it) }
     }
@@ -81,7 +81,7 @@ object ServerTranslations {
     }
 
     private fun rewrite(style: Style, table: Map<String, String>, fallback: Map<String, String>): Style {
-        val hover = style.hoverEvent?.getValue(HoverEvent.Action.SHOW_TEXT) ?: return style
-        return style.withHoverEvent(HoverEvent(HoverEvent.Action.SHOW_TEXT, rewrite(hover, table, fallback)))
+        val hover = (style.hoverEvent as? HoverEvent.ShowText)?.value ?: return style
+        return style.withHoverEvent(HoverEvent.ShowText(rewrite(hover, table, fallback)))
     }
 }

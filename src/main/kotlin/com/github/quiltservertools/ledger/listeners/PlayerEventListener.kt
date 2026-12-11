@@ -9,10 +9,10 @@ import com.github.quiltservertools.ledger.database.ActionQueueService
 import com.github.quiltservertools.ledger.database.DatabaseManager
 import com.github.quiltservertools.ledger.network.Networking.disableNetworking
 import com.github.quiltservertools.ledger.platform.PlayerBlockBreakCallback
+import com.github.quiltservertools.ledger.platform.listen
 import com.github.quiltservertools.ledger.utility.LoggingContext
 import com.github.quiltservertools.ledger.utility.inspectBlock
 import com.github.quiltservertools.ledger.utility.isInspecting
-import kotlinx.coroutines.launch
 import net.minecraft.core.BlockPos
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket
 import net.minecraft.server.level.ServerPlayer
@@ -25,16 +25,16 @@ import net.minecraft.world.item.context.BlockPlaceContext
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.state.BlockState
-import net.neoforged.neoforge.common.NeoForge
-import net.neoforged.neoforge.event.entity.player.PlayerEvent
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent
+import net.minecraftforge.event.entity.player.PlayerEvent
+import net.minecraftforge.event.entity.player.PlayerInteractEvent
+import kotlinx.coroutines.launch
 
 fun registerPlayerListeners() {
     PlayerBlockBreakCallback.AFTER.register(::onBlockBreak)
-    NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent::class.java) { onJoin(it.entity as ServerPlayer) }
-    NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent::class.java) { onLeave(it.entity as ServerPlayer) }
-    NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.LeftClickBlock::class.java, ::onBlockAttack)
-    NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.RightClickBlock::class.java, ::onUseBlock)
+    listen<PlayerEvent.PlayerLoggedInEvent> { onJoin(it.entity as ServerPlayer) }
+    listen<PlayerEvent.PlayerLoggedOutEvent> { onLeave(it.entity as ServerPlayer) }
+    listen<PlayerInteractEvent.LeftClickBlock>(handler = ::onBlockAttack)
+    listen<PlayerInteractEvent.RightClickBlock>(handler = ::onUseBlock)
     ItemPickUpCallback.EVENT.register(::onItemPickUp)
     ItemDropCallback.EVENT.register(::onItemDrop)
     BookEditCallback.EVENT.register(::onBookEdit)
@@ -45,8 +45,8 @@ fun onLeave(player: ServerPlayer) {
 }
 
 private fun onUseBlock(event: PlayerInteractEvent.RightClickBlock) {
-    val player = event.entity
     if (event.level.isClientSide) return
+    val player = event.entity as? ServerPlayer ?: return
 
     if (player.isInspecting() && event.hand == InteractionHand.MAIN_HAND) {
         val blockHitResult = event.hitVec
@@ -57,19 +57,17 @@ private fun onUseBlock(event: PlayerInteractEvent.RightClickBlock) {
 }
 
 private fun onBlockAttack(event: PlayerInteractEvent.LeftClickBlock) {
-    val player = event.entity
     val world = event.level
     if (world.isClientSide) return
     if (event.action != PlayerInteractEvent.LeftClickBlock.Action.START) return
+    val player = event.entity as? ServerPlayer ?: return
 
     if (player.isInspecting()) {
         val pos = event.pos
         player.createCommandSourceStack().inspectBlock(pos)
         event.isCanceled = true
-        if (player is ServerPlayer) {
-            player.connection.send(ClientboundBlockUpdatePacket(world, pos))
-            world.getBlockEntity(pos)?.updatePacket?.let { player.connection.send(it) }
-        }
+        player.connection.send(ClientboundBlockUpdatePacket(world, pos))
+        world.getBlockEntity(pos)?.updatePacket?.let { player.connection.send(it) }
     }
 }
 

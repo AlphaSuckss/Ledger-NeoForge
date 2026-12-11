@@ -29,7 +29,7 @@ object OwnerResolver {
     private const val MAX_TAG_DEPTH = 2
     private const val CLEANUP_MILLIS = 600_000L
     private val ownerWords = listOf("owner", "placer", "placedby")
-    private val skippedPackages = listOf("java.", "net.minecraft.", "net.neoforged.", "com.mojang.")
+    private val skippedPackages = listOf("java.", "net.minecraft.", "net.minecraftforge.", "com.mojang.")
     private val fieldCache = ConcurrentHashMap<Class<*>, List<Field>>()
     private val cache = ConcurrentHashMap<Pair<ResourceLocation, Long>, Pair<GameProfile?, Long>>()
     private val known = ConcurrentHashMap<UUID, GameProfile>()
@@ -135,9 +135,9 @@ object OwnerResolver {
     }
 
     private fun uuidFromTag(tag: Tag): UUID? = when (tag) {
-        is IntArrayTag -> if (tag.size == 4) UUIDUtil.uuidFromIntArray(tag.asIntArray) else null
+        is IntArrayTag -> if (tag.size() == 4) UUIDUtil.uuidFromIntArray(tag.asIntArray) else null
         is StringTag -> try {
-            UUID.fromString(tag.asString)
+            UUID.fromString(tag.value)
         } catch (_: IllegalArgumentException) {
             null
         }
@@ -148,7 +148,7 @@ object OwnerResolver {
     }
 
     private fun tagOwnerIds(tag: CompoundTag, into: MutableList<UUID>, depth: Int = 0) {
-        for (key in tag.allKeys) {
+        for (key in tag.keySet()) {
             val value = tag.get(key) ?: continue
             if (isOwnerName(key)) {
                 uuidFromTag(value)?.let { into.add(it) }

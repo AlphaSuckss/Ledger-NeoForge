@@ -27,7 +27,7 @@ class BlockPlaceActionType : BlockChangeActionType() {
         replaceBlock(world, state)
         val data = extraData
         if (state.hasBlockEntity() && !data.isNullOrEmpty()) {
-            world.getBlockEntity(pos)?.loadWithComponents(TagParser.parseTag(data), server.registryAccess())
+            world.getBlockEntity(pos)?.loadWithComponents(TagParser.parseCompoundFully(data), server.registryAccess())
         }
 
         return true
@@ -40,9 +40,7 @@ class BlockPlaceActionType : BlockChangeActionType() {
         )
     ).setStyle(TextColorPallet.secondaryVariant).withStyle {
         it.withHoverEvent(
-            HoverEvent(
-                HoverEvent.Action.SHOW_TEXT,
-                objectIdentifier.toString().literal()
+            HoverEvent.ShowText(objectIdentifier.toString().literal()
             )
         )
     }

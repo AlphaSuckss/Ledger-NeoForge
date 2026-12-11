@@ -4,6 +4,7 @@ import com.github.quiltservertools.ledger.Ledger
 import com.github.quiltservertools.ledger.actionutils.SearchResults
 import com.github.quiltservertools.ledger.config.SearchSpec
 import com.github.quiltservertools.ledger.database.DatabaseManager
+import com.github.quiltservertools.ledger.network.Networking
 import com.github.quiltservertools.ledger.network.Networking.hasNetworking
 import com.github.quiltservertools.ledger.network.packet.action.ActionS2CPacket
 import com.mojang.authlib.GameProfile
@@ -13,7 +14,6 @@ import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.chat.MutableComponent
-import net.neoforged.neoforge.network.PacketDistributor
 import java.time.Duration
 import java.time.Instant
 import java.time.format.DateTimeFormatter
@@ -26,7 +26,7 @@ object MessageUtils {
         if (source.hasPlayer() && source.playerOrException.hasNetworking()) {
             val player = source.playerOrException
             DatabaseManager.forEachSearchChunk(results.searchParams, results.page, results.pages) { actions ->
-                actions.forEach { PacketDistributor.sendToPlayer(player, ActionS2CPacket(it)) }
+                actions.forEach { Networking.send(player, ActionS2CPacket(it)) }
             }
             return
         }
@@ -44,12 +44,10 @@ object MessageUtils {
                         .withStyle {
                             if (results.page > 1) {
                                 it.withHoverEvent(
-                                    HoverEvent(
-                                        HoverEvent.Action.SHOW_TEXT,
-                                        Component.translatable("text.ledger.footer.page_backward.hover")
+                                    HoverEvent.ShowText(Component.translatable("text.ledger.footer.page_backward.hover")
                                     )
                                 ).withClickEvent(
-                                    ClickEvent(ClickEvent.Action.RUN_COMMAND, "/ledger page ${results.page - 1}")
+                                    ClickEvent.RunCommand("/ledger page ${results.page - 1}")
                                 )
                             } else {
                                 it.withColor(ChatFormatting.DARK_GRAY)
@@ -61,12 +59,10 @@ object MessageUtils {
                         .withStyle {
                             if (results.page < results.pages) {
                                 it.withHoverEvent(
-                                    HoverEvent(
-                                        HoverEvent.Action.SHOW_TEXT,
-                                        Component.translatable("text.ledger.footer.page_forward.hover")
+                                    HoverEvent.ShowText(Component.translatable("text.ledger.footer.page_forward.hover")
                                     )
                                 ).withClickEvent(
-                                    ClickEvent(ClickEvent.Action.RUN_COMMAND, "/ledger page ${results.page + 1}")
+                                    ClickEvent.RunCommand("/ledger page ${results.page + 1}")
                                 )
                             } else {
                                 it.withColor(ChatFormatting.DARK_GRAY)
@@ -108,9 +104,9 @@ object MessageUtils {
         }
 
         return text.withStyle {
-            val style = it.withHoverEvent(HoverEvent(HoverEvent.Action.SHOW_TEXT, hover))
+            val style = it.withHoverEvent(HoverEvent.ShowText(hover))
             if (profile != null) {
-                style.withClickEvent(ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, profile.id.toString()))
+                style.withClickEvent(ClickEvent.CopyToClipboard(profile.id.toString()))
             } else {
                 style
             }
@@ -138,9 +134,7 @@ object MessageUtils {
 
         message.withStyle {
             it.withHoverEvent(
-                HoverEvent(
-                    HoverEvent.Action.SHOW_TEXT,
-                    timeMessage
+                HoverEvent.ShowText(timeMessage
                 )
             )
         }

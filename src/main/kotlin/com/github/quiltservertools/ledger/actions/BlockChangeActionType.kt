@@ -30,7 +30,7 @@ open class BlockChangeActionType : AbstractActionType() {
         val data = extraData
         if (!data.isNullOrEmpty()) {
             world.getBlockEntity(pos)?.let {
-                it.loadWithComponents(TagParser.parseTag(data), server.registryAccess())
+                it.loadWithComponents(TagParser.parseCompoundFully(data), server.registryAccess())
                 world.chunkSource.blockChanged(pos)
             }
         }
@@ -40,7 +40,7 @@ open class BlockChangeActionType : AbstractActionType() {
 
     protected fun replaceBlock(world: ServerLevel, state: BlockState) {
         if (!world.getBlockState(pos).`is`(state.block)) {
-            Clearable.tryClear(world.getBlockEntity(pos))
+            (world.getBlockEntity(pos) as? Clearable)?.clearContent()
         }
         world.setBlockAndUpdate(pos, state)
     }
@@ -78,9 +78,7 @@ open class BlockChangeActionType : AbstractActionType() {
             )
         ).setStyle(TextColorPallet.secondaryVariant).withStyle {
             it.withHoverEvent(
-                HoverEvent(
-                    HoverEvent.Action.SHOW_TEXT,
-                    oldObjectIdentifier.toString().literal()
+                HoverEvent.ShowText(oldObjectIdentifier.toString().literal()
                 )
             )
         }
@@ -95,9 +93,7 @@ open class BlockChangeActionType : AbstractActionType() {
                     )
                 ).setStyle(TextColorPallet.secondaryVariant).withStyle {
                     it.withHoverEvent(
-                        HoverEvent(
-                            HoverEvent.Action.SHOW_TEXT,
-                            objectIdentifier.toString().literal()
+                        HoverEvent.ShowText(objectIdentifier.toString().literal()
                         )
                     )
                 }

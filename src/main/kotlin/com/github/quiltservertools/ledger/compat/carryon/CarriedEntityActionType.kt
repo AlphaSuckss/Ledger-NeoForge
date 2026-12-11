@@ -2,11 +2,13 @@ package com.github.quiltservertools.ledger.compat.carryon
 
 import com.github.quiltservertools.ledger.actions.AbstractActionType
 import com.github.quiltservertools.ledger.utility.UUID
+import com.github.quiltservertools.ledger.utility.getUuidOrNull
 import com.github.quiltservertools.ledger.utility.getWorld
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.TagParser
 import net.minecraft.server.MinecraftServer
 import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.EntitySpawnReason
 import net.minecraft.world.phys.Vec3
 
 abstract class CarriedEntityActionType : AbstractActionType() {
@@ -14,12 +16,12 @@ abstract class CarriedEntityActionType : AbstractActionType() {
 
     protected fun spawn(server: MinecraftServer): Boolean {
         val world = server.getWorld(world) ?: return false
-        val tag = extraData?.let { TagParser.parseTag(it) } ?: return false
-        if (tag.hasUUID(UUID) && world.getEntity(tag.getUUID(UUID)) != null) return false
+        val tag = extraData?.let { TagParser.parseCompoundFully(it) } ?: return false
+        if (tag.getUuidOrNull(UUID)?.let { world.getEntity(it) } != null) return false
 
         val type = BuiltInRegistries.ENTITY_TYPE.getOptional(objectIdentifier)
         if (type.isEmpty) return false
-        val entity = type.get().create(world) ?: return false
+        val entity = type.get().create(world, EntitySpawnReason.COMMAND) ?: return false
         entity.load(tag)
         entity.setDeltaMovement(Vec3.ZERO)
         return world.addFreshEntity(entity)
@@ -27,9 +29,9 @@ abstract class CarriedEntityActionType : AbstractActionType() {
 
     protected fun discard(server: MinecraftServer): Boolean {
         val world = server.getWorld(world) ?: return false
-        val tag = extraData?.let { TagParser.parseTag(it) } ?: return false
-        if (!tag.hasUUID(UUID)) return false
-        val entity = world.getEntity(tag.getUUID(UUID)) ?: return false
+        val tag = extraData?.let { TagParser.parseCompoundFully(it) } ?: return false
+        val uuid = tag.getUuidOrNull(UUID) ?: return false
+        val entity = world.getEntity(uuid) ?: return false
         entity.remove(Entity.RemovalReason.DISCARDED)
         return true
     }

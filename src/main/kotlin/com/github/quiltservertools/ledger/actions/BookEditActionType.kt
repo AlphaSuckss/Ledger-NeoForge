@@ -16,9 +16,9 @@ class BookEditActionType : AbstractActionType() {
     override fun getTranslationType() = "item"
 
     private fun stack(key: String, registries: HolderLookup.Provider): ItemStack {
-        val tag = extraData?.let { runCatching { TagParser.parseTag(it) }.getOrNull() } ?: return ItemStack.EMPTY
-        if (!tag.contains(key)) return ItemStack.EMPTY
-        return ItemStack.parse(registries, tag.getCompound(key)).orElse(ItemStack.EMPTY)
+        val tag = extraData?.let { runCatching { TagParser.parseCompoundFully(it) }.getOrNull() } ?: return ItemStack.EMPTY
+        val book = tag.getCompound(key).orElse(null) ?: return ItemStack.EMPTY
+        return ItemStack.parse(registries, book).orElse(ItemStack.EMPTY)
     }
 
     override fun getObjectMessage(source: CommandSourceStack): Component {
@@ -50,7 +50,7 @@ class BookEditActionType : AbstractActionType() {
         }
 
         return message.setStyle(TextColorPallet.secondaryVariant).withStyle {
-            it.withHoverEvent(HoverEvent(HoverEvent.Action.SHOW_TEXT, hover))
+            it.withHoverEvent(HoverEvent.ShowText(hover))
         }
     }
 

@@ -17,9 +17,7 @@ class BlockBreakActionType : BlockChangeActionType() {
         )
     ).setStyle(TextColorPallet.secondaryVariant).withStyle {
         it.withHoverEvent(
-            HoverEvent(
-                HoverEvent.Action.SHOW_TEXT,
-                oldObjectIdentifier.toString().literal()
+            HoverEvent.ShowText(oldObjectIdentifier.toString().literal()
             )
         )
     }
