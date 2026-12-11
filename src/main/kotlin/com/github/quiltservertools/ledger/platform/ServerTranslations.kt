@@ -10,7 +10,7 @@ import net.minecraft.network.chat.MutableComponent
 import net.minecraft.network.chat.Style
 import net.minecraft.network.chat.contents.TranslatableContents
 import net.minecraft.server.level.ServerPlayer
-import net.neoforged.fml.ModList
+import net.minecraftforge.fml.ModList
 import java.nio.file.Files
 import kotlin.io.path.extension
 import kotlin.io.path.inputStream
