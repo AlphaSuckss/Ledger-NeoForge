@@ -18,7 +18,7 @@ object IdentifierSerializer : JsonSerializer<ResourceLocation>() {
 
 object IdentifierDeserializer : JsonDeserializer<ResourceLocation>() {
     override fun deserialize(p: JsonParser, ctxt: DeserializationContext): ResourceLocation =
-        ResourceLocation.parse(p.valueAsString)
+        ResourceLocation(p.valueAsString)
 }
 
 @JsonSerialize(using = IdentifierSerializer::class)

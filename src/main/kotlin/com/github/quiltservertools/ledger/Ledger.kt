@@ -1,5 +1,6 @@
 package com.github.quiltservertools.ledger
 
+import com.github.quiltservertools.ledger.platform.listen
 import com.github.quiltservertools.ledger.actionutils.ActionSearchParams
 import com.github.quiltservertools.ledger.actionutils.Preview
 import com.github.quiltservertools.ledger.actionutils.RollbackManager
@@ -34,20 +35,18 @@ import kotlinx.coroutines.withTimeout
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.MinecraftServer
-import net.neoforged.fml.ModList
-import net.neoforged.fml.common.Mod
-import net.neoforged.fml.loading.FMLEnvironment
-import net.neoforged.fml.loading.FMLPaths
-import net.neoforged.neoforge.common.NeoForge
-import net.neoforged.neoforge.event.RegisterCommandsEvent
-import net.neoforged.neoforge.event.server.ServerAboutToStartEvent
-import net.neoforged.neoforge.event.server.ServerStoppedEvent
-import net.neoforged.neoforge.event.tick.ServerTickEvent
-import net.neoforged.neoforge.server.permission.events.PermissionGatherEvent
+import net.minecraftforge.fml.ModList
+import net.minecraftforge.fml.common.Mod
+import net.minecraftforge.fml.loading.FMLEnvironment
+import net.minecraftforge.fml.loading.FMLPaths
+import net.minecraftforge.event.RegisterCommandsEvent
+import net.minecraftforge.event.TickEvent
+import net.minecraftforge.event.server.ServerAboutToStartEvent
+import net.minecraftforge.event.server.ServerStoppedEvent
+import net.minecraftforge.server.permission.events.PermissionGatherEvent
 import org.apache.logging.log4j.LogManager
 import org.apache.logging.log4j.Logger
 import org.jetbrains.exposed.sql.vendors.SQLiteDialect
-import thedarkcolour.kotlinforforge.neoforge.forge.MOD_BUS
 import java.nio.file.Files
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
@@ -101,13 +100,13 @@ object Ledger : CoroutineScope {
 
         ServerTranslations.load()
 
-        MOD_BUS.addListener(Networking::registerPayloads)
-        NeoForge.EVENT_BUS.addListener(ServerAboutToStartEvent::class.java) { serverStarting(it.server) }
-        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent::class.java) { serverStopped(it.server) }
-        NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent::class.java) { registerCommands(it.dispatcher) }
-        NeoForge.EVENT_BUS.addListener(PermissionGatherEvent.Nodes::class.java, Permissions::gatherNodes)
-        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post::class.java) {
-            if (it.server.tickCount % SETTINGS_REFRESH_TICKS == 0) LedgerSettings.refresh()
+        Networking.register()
+        listen<ServerAboutToStartEvent> { serverStarting(it.server) }
+        listen<ServerStoppedEvent> { serverStopped(it.server) }
+        listen<RegisterCommandsEvent> { registerCommands(it.dispatcher) }
+        listen<PermissionGatherEvent.Nodes>(handler = Permissions::gatherNodes)
+        listen<TickEvent.ServerTickEvent> {
+            if (it.phase == TickEvent.Phase.END && it.server.tickCount % SETTINGS_REFRESH_TICKS == 0) LedgerSettings.refresh()
         }
         RollbackManager.register()
     }
@@ -182,7 +181,7 @@ object Ledger : CoroutineScope {
         registerEntityListeners()
     }
 
-    fun identifier(path: String): ResourceLocation = ResourceLocation.fromNamespaceAndPath(MOD_ID, path)
+    fun identifier(path: String): ResourceLocation = ResourceLocation(MOD_ID, path)
 }
 
 fun logDebug(message: String) = Ledger.logger.debug(message)

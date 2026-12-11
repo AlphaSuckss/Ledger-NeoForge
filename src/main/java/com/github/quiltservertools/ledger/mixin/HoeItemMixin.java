@@ -13,12 +13,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(HoeItem.class)
 public abstract class HoeItemMixin {
-    @Inject(method = "lambda$changeIntoState$2(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/item/context/UseOnContext;)V", at = @At("HEAD"))
+    @Inject(method = "lambda$changeIntoState$3(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/item/context/UseOnContext;)V", at = @At("HEAD"), remap = false)
     private static void logHoeInteraction(BlockState state, UseOnContext context, CallbackInfo ci) {
         log(state, context);
     }
 
-    @Inject(method = "lambda$changeIntoStateAndDropItem$3(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/ItemLike;Lnet/minecraft/world/item/context/UseOnContext;)V", at = @At("HEAD"))
+    @Inject(method = "lambda$changeIntoStateAndDropItem$4(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/ItemLike;Lnet/minecraft/world/item/context/UseOnContext;)V", at = @At("HEAD"), remap = false)
     private static void logHoeInteraction(BlockState state, ItemLike itemConvertible, UseOnContext context, CallbackInfo ci) {
         log(state, context);
     }

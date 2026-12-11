@@ -8,15 +8,15 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.context.UseOnContext;
-import net.neoforged.neoforge.common.CommonHooks;
-import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.minecraftforge.common.ForgeHooks;
+import net.minecraftforge.common.util.BlockSnapshot;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 import java.util.List;
 
-@Mixin(CommonHooks.class)
-public abstract class CommonHooksMixin {
+@Mixin(value = ForgeHooks.class, remap = false)
+public abstract class ForgeHooksMixin {
     @WrapMethod(method = "onPlaceItemIntoWorld")
     private static InteractionResult ledger$bufferPlacement(UseOnContext context, Operation<InteractionResult> original) {
         boolean buffering = PlacementBuffer.begin(context.getLevel());
@@ -31,7 +31,7 @@ public abstract class CommonHooksMixin {
 
     @WrapOperation(
             method = "onPlaceItemIntoWorld",
-            at = @At(value = "INVOKE", target = "Lnet/neoforged/neoforge/event/EventHooks;onBlockPlace(Lnet/minecraft/world/entity/Entity;Lnet/neoforged/neoforge/common/util/BlockSnapshot;Lnet/minecraft/core/Direction;)Z")
+            at = @At(value = "INVOKE", target = "Lnet/minecraftforge/event/ForgeEventFactory;onBlockPlace(Lnet/minecraft/world/entity/Entity;Lnet/minecraftforge/common/util/BlockSnapshot;Lnet/minecraft/core/Direction;)Z")
     )
     private static boolean ledger$readPlaceResult(Entity entity, BlockSnapshot snapshot, Direction direction, Operation<Boolean> original) {
         boolean cancelled = original.call(entity, snapshot, direction);
@@ -43,7 +43,7 @@ public abstract class CommonHooksMixin {
 
     @WrapOperation(
             method = "onPlaceItemIntoWorld",
-            at = @At(value = "INVOKE", target = "Lnet/neoforged/neoforge/event/EventHooks;onMultiBlockPlace(Lnet/minecraft/world/entity/Entity;Ljava/util/List;Lnet/minecraft/core/Direction;)Z")
+            at = @At(value = "INVOKE", target = "Lnet/minecraftforge/event/ForgeEventFactory;onMultiBlockPlace(Lnet/minecraft/world/entity/Entity;Ljava/util/List;Lnet/minecraft/core/Direction;)Z")
     )
     private static boolean ledger$readMultiPlaceResult(Entity entity, List<BlockSnapshot> snapshots, Direction direction, Operation<Boolean> original) {
         boolean cancelled = original.call(entity, snapshots, direction);

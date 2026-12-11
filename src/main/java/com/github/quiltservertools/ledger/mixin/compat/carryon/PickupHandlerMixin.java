@@ -18,7 +18,7 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 
 @Pseudo
-@Mixin(targets = "tschipp.carryon.common.carry.PickupHandler")
+@Mixin(targets = "tschipp.carryon.common.carry.PickupHandler", remap = false)
 public abstract class PickupHandlerMixin {
     @Inject(method = "tryPickUpBlock", at = @At("HEAD"), require = 0)
     private static void ledger$snapshotBlock(

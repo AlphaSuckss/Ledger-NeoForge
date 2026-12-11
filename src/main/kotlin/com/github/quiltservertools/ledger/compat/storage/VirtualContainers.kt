@@ -1,5 +1,6 @@
 package com.github.quiltservertools.ledger.compat.storage
 
+import com.github.quiltservertools.ledger.platform.listen
 import com.github.quiltservertools.ledger.actions.ActionType
 import com.github.quiltservertools.ledger.actionutils.ActionFactory
 import com.github.quiltservertools.ledger.actionutils.LocationalInventory
@@ -8,6 +9,7 @@ import com.github.quiltservertools.ledger.config.LedgerSettings
 import com.github.quiltservertools.ledger.database.ActionQueueService
 import com.github.quiltservertools.ledger.utility.ItemData
 import com.github.quiltservertools.ledger.utility.Sources
+import net.minecraft.nbt.CompoundTag
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.ResourceLocation
@@ -17,9 +19,8 @@ import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.inventory.AbstractContainerMenu
 import net.minecraft.world.item.ItemStack
-import net.neoforged.neoforge.common.NeoForge
-import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent
+import net.minecraftforge.event.entity.player.PlayerContainerEvent
+import net.minecraftforge.event.entity.player.PlayerInteractEvent
 import java.util.Optional
 import java.util.UUID
 
@@ -38,21 +39,21 @@ object VirtualContainers {
     private val lastClicked = HashMap<UUID, Pair<BlockPos, Long>>()
 
     fun register() {
-        NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.RightClickBlock::class.java) {
+        listen<PlayerInteractEvent.RightClickBlock> {
             if (!it.level.isClientSide) lastClicked[it.entity.uuid] = it.pos.immutable() to it.level.gameTime
         }
-        NeoForge.EVENT_BUS.addListener(PlayerContainerEvent.Open::class.java) { event ->
-            val player = event.entity as? ServerPlayer ?: return@addListener
+        listen<PlayerContainerEvent.Open> { event ->
+            val player = event.entity as? ServerPlayer ?: return@listen
             try {
                 open(player, event.container)
             } catch (_: Exception) {
             }
         }
-        NeoForge.EVENT_BUS.addListener(PlayerContainerEvent.Close::class.java) { event ->
-            val player = event.entity as? ServerPlayer ?: return@addListener
+        listen<PlayerContainerEvent.Close> { event ->
+            val player = event.entity as? ServerPlayer ?: return@listen
             lastClicked.remove(player.uuid)
-            val session = sessions.remove(player.uuid) ?: return@addListener
-            if (session.menu !== event.container) return@addListener
+            val session = sessions.remove(player.uuid) ?: return@listen
+            if (session.menu !== event.container) return@listen
             try {
                 close(player, session)
             } catch (_: Exception) {
@@ -119,7 +120,7 @@ object VirtualContainers {
     private fun close(player: ServerPlayer, session: Session) {
         for ((data, change) in session.changes) {
             if (change == 0) continue
-            val stack = ItemStack(BuiltInRegistries.ITEM.wrapAsHolder(data.item), 1, data.changes)
+            val stack = data.toStack()
             if (stack.isEmpty) continue
             var left = kotlin.math.abs(change)
             while (left > 0) {
@@ -145,7 +146,7 @@ object VirtualContainers {
         action.oldObjectIdentifier = session.container
         action.sourceName = Sources.PLAYER
         action.sourceProfile = player.gameProfile
-        action.extraData = stack.save(session.level.registryAccess()).asString
+        action.extraData = stack.save(CompoundTag()).asString
         return action
     }
 
@@ -155,7 +156,7 @@ object VirtualContainers {
             if (slot.container is Inventory || slot.container is LocationalInventory || !slot.mayPickup(player)) continue
             val stack = slot.item
             if (stack.isEmpty) continue
-            val key = ItemData(stack.item, stack.componentsPatch)
+            val key = ItemData(stack)
             counts[key] = (counts[key] ?: 0) + stack.count
         }
         return counts
