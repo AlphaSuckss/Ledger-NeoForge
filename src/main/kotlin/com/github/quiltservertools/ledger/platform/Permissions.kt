@@ -65,10 +65,10 @@ object Permissions {
     @JvmStatic
     fun check(entity: Entity, permission: String, defaultRequiredLevel: Int): Boolean {
         val node = nodes[permission]
-        return if (entity is ServerPlayer && node != null) {
-            PermissionAPI.getPermission(entity, node)
-        } else {
-            entity.createCommandSourceStack().hasPermission(defaultRequiredLevel)
+        return when {
+            entity is ServerPlayer && node != null -> PermissionAPI.getPermission(entity, node)
+            entity is ServerPlayer -> entity.createCommandSourceStack().hasPermission(defaultRequiredLevel)
+            else -> defaultRequiredLevel <= 0
         }
     }
 }
