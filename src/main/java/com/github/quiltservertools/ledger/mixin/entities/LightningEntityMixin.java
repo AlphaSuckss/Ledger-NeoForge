@@ -16,12 +16,12 @@ public abstract class LightningEntityMixin {
     @Inject(method = "spawnFire", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z", shift = At.Shift.AFTER, ordinal = 0))
     private void logFirePlacedByLightningBolt(int spreadAttempts, CallbackInfo ci, @Local(ordinal = 0) BlockPos blockPos, @Local BlockState blockState) {
         LightningBolt entity = (LightningBolt) (Object) this;
-        BlockPlaceCallback.EVENT.invoker().place(entity.getCommandSenderWorld(), blockPos, blockState, null, BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath());
+        BlockPlaceCallback.EVENT.invoker().place(entity.level(), blockPos, blockState, null, BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath());
     }
 
     @Inject(method = "spawnFire", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z", shift = At.Shift.AFTER, ordinal = 1))
     private void logFirePlacedByLightningBolt(int spreadAttempts, CallbackInfo ci, @Local(ordinal = 0) BlockPos blockPos, @Local BlockState blockState, @Local(ordinal = 1) BlockPos blockPos2) {
         LightningBolt entity = (LightningBolt) (Object) this;
-        BlockPlaceCallback.EVENT.invoker().place(entity.getCommandSenderWorld(), blockPos2, blockState, null, BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath());
+        BlockPlaceCallback.EVENT.invoker().place(entity.level(), blockPos2, blockState, null, BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath());
     }
 }

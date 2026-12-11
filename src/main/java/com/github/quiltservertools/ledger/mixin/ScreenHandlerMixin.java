@@ -67,7 +67,7 @@ public abstract class ScreenHandlerMixin implements HandlerWithContext {
 
     @Inject(method = "removed", at = @At(value = "RETURN"))
     private void ledgerCloseScreenLogChanges(Player player, CallbackInfo ci) {
-        if (!player.level().isClientSide && !LoggingContext.isMenuBlacklisted((AbstractContainerMenu) (Object) this)) {
+        if (!player.level().isClientSide() && !LoggingContext.isMenuBlacklisted((AbstractContainerMenu) (Object) this)) {
             for (var entry : changedStacks.entrySet()) {
                 logChanges(entry.getKey(), entry.getValue(), player);
             }

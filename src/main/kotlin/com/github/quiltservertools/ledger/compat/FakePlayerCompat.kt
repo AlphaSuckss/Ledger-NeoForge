@@ -1,33 +1,35 @@
 package com.github.quiltservertools.ledger.compat
 
 import com.github.quiltservertools.ledger.actions.ActionType
-import com.github.quiltservertools.ledger.compat.create.CreateCompat
 import com.github.quiltservertools.ledger.config.CompatSpec
 import com.github.quiltservertools.ledger.config.LedgerSettings
 import com.github.quiltservertools.ledger.database.ActionQueueService
 import com.google.common.collect.MapMaker
 import com.mojang.authlib.GameProfile
-import net.neoforged.neoforge.common.util.FakePlayer
+import net.minecraft.server.level.ServerPlayer
 import java.lang.ref.WeakReference
 
 object FakePlayerCompat {
     private const val PREFIX = "fake:"
     private const val MAX_SOURCE_LENGTH = 30
-    private val players: MutableMap<GameProfile, WeakReference<FakePlayer>> = MapMaker().weakKeys().makeMap()
+    private val players: MutableMap<GameProfile, WeakReference<ServerPlayer>> = MapMaker().weakKeys().makeMap()
 
     @JvmStatic
-    fun register(player: FakePlayer) {
+    fun register(player: ServerPlayer) {
         players[player.gameProfile] = WeakReference(player)
     }
 
-    fun sourceName(player: FakePlayer): String {
+    private fun isFake(player: ServerPlayer): Boolean =
+        !player.hasDisconnected() && player.level().server.playerList.getPlayer(player.uuid) !== player
+
+    fun sourceName(player: ServerPlayer): String {
         val name = player.gameProfile.name?.takeIf { it.isNotBlank() } ?: player.javaClass.simpleName
         return (PREFIX + name.replace(' ', '_')).take(MAX_SOURCE_LENGTH)
     }
 
     fun intercept(action: ActionType): Boolean {
         val profile = action.sourceProfile ?: return false
-        val player = players[profile]?.get() ?: return false
+        val player = players[profile]?.get()?.takeIf(::isFake) ?: return false
         if (LedgerSettings.flag(CompatSpec.ignoreFakePlayers)) return true
 
         action.sourceProfile = null
@@ -37,11 +39,10 @@ object FakePlayerCompat {
             return true
         }
 
-        val create = CreateCompat.isCreateFakePlayer(player)
-        val fallback = if (create) CreateCompat.fakePlayerSource(player) else sourceName(player)
+        val fallback = sourceName(player)
         val finish = { owner: GameProfile? ->
             action.sourceProfile = owner
-            action.sourceName = if (create && owner != null) CreateCompat.SOURCE else fallback
+            action.sourceName = fallback
             ActionQueueService.addToQueue(action)
         }
 
@@ -50,7 +51,7 @@ object FakePlayerCompat {
             return true
         }
         if (OwnerResolver.lookupOwner(player) { finish(it) }) return true
-        val level = player.serverLevel()
+        val level = player.level()
         val machine = if (action.world == null || action.world == level.dimension().location()) {
             OwnerResolver.findMachine(level, action.pos, player.blockPosition())
         } else {

@@ -8,6 +8,7 @@ import com.github.quiltservertools.ledger.config.LedgerSettings
 import com.github.quiltservertools.ledger.database.ActionQueueService
 import com.github.quiltservertools.ledger.utility.ItemData
 import com.github.quiltservertools.ledger.utility.Sources
+import com.github.quiltservertools.ledger.utility.saveTag
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.ResourceLocation
@@ -17,11 +18,11 @@ import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.inventory.AbstractContainerMenu
 import net.minecraft.world.item.ItemStack
-import net.neoforged.neoforge.common.NeoForge
-import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent
+import net.minecraftforge.event.entity.player.PlayerContainerEvent
+import net.minecraftforge.event.entity.player.PlayerInteractEvent
 import java.util.Optional
 import java.util.UUID
+import java.util.function.Consumer
 
 object VirtualContainers {
     private class Session(
@@ -38,26 +39,26 @@ object VirtualContainers {
     private val lastClicked = HashMap<UUID, Pair<BlockPos, Long>>()
 
     fun register() {
-        NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.RightClickBlock::class.java) {
+        PlayerInteractEvent.RightClickBlock.BUS.addListener(Consumer {
             if (!it.level.isClientSide) lastClicked[it.entity.uuid] = it.pos.immutable() to it.level.gameTime
-        }
-        NeoForge.EVENT_BUS.addListener(PlayerContainerEvent.Open::class.java) { event ->
-            val player = event.entity as? ServerPlayer ?: return@addListener
+        })
+        PlayerContainerEvent.Open.BUS.addListener(Consumer { event ->
+            val player = event.entity as? ServerPlayer ?: return@Consumer
             try {
                 open(player, event.container)
             } catch (_: Exception) {
             }
-        }
-        NeoForge.EVENT_BUS.addListener(PlayerContainerEvent.Close::class.java) { event ->
-            val player = event.entity as? ServerPlayer ?: return@addListener
+        })
+        PlayerContainerEvent.Close.BUS.addListener(Consumer { event ->
+            val player = event.entity as? ServerPlayer ?: return@Consumer
             lastClicked.remove(player.uuid)
-            val session = sessions.remove(player.uuid) ?: return@addListener
-            if (session.menu !== event.container) return@addListener
+            val session = sessions.remove(player.uuid) ?: return@Consumer
+            if (session.menu !== event.container) return@Consumer
             try {
                 close(player, session)
             } catch (_: Exception) {
             }
-        }
+        })
     }
 
     private fun modOf(id: ResourceLocation?) = id?.namespace?.takeIf { it in LedgerSettings.virtualContainerMods }
@@ -70,7 +71,7 @@ object VirtualContainers {
             null
         }
         modOf(menuId) ?: return
-        val level = player.serverLevel()
+        val level = player.level()
 
         val pos = menuBlockPos(menu) ?: lastClicked[player.uuid]?.let { (clicked, time) ->
             val blockId = BuiltInRegistries.BLOCK.getKey(level.getBlockState(clicked).block)
@@ -145,7 +146,7 @@ object VirtualContainers {
         action.oldObjectIdentifier = session.container
         action.sourceName = Sources.PLAYER
         action.sourceProfile = player.gameProfile
-        action.extraData = stack.save(session.level.registryAccess()).asString
+        action.extraData = stack.saveTag(session.level.registryAccess()).toString()
         return action
     }
 

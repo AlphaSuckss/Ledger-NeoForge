@@ -2,7 +2,7 @@ package com.github.quiltservertools.ledger.utility
 
 import com.github.quiltservertools.ledger.Ledger
 import com.github.quiltservertools.ledger.actions.ActionType
-import net.neoforged.fml.loading.FMLPaths
+import net.minecraftforge.fml.loading.FMLPaths
 import java.io.BufferedWriter
 import java.io.IOException
 import java.nio.charset.StandardCharsets

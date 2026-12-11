@@ -38,7 +38,7 @@ public class AbstractSignBlockMixin {
         BlockPos pos = signBlockEntity.getBlockPos();
         RegistryAccess registryManager = world.registryAccess();
 
-        @Nullable BlockEntity oldSignEntity = BlockEntity.loadStatic(pos, state, signBlockEntity.saveWithId(registryManager), registryManager);
+        @Nullable BlockEntity oldSignEntity = BlockEntity.loadStatic(pos, state, signBlockEntity.saveWithFullMetadata(registryManager), registryManager);
 
         boolean result = original.call(instance, world, signBlockEntity, front, player);
         if (result && oldSignEntity != null) {

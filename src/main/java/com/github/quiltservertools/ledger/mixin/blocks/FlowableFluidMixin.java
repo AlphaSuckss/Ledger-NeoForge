@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class FlowableFluidMixin {
     @Inject(method = "spreadTo", at = @At("HEAD"))
     private void ledgerLogFluidFlowBreak(LevelAccessor level, BlockPos pos, BlockState blockState, Direction direction, FluidState fluidState, CallbackInfo ci) {
-        if (!(level instanceof Level world) || world.isClientSide) return;
+        if (!(level instanceof Level world) || world.isClientSide()) return;
         if (blockState.isAir() || blockState.getBlock() instanceof LiquidBlock || blockState.getBlock() instanceof LiquidBlockContainer) return;
         if (!LoggingContext.fluidFlow()) return;
 
