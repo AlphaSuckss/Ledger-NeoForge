@@ -178,8 +178,8 @@ object RollbackSummary {
     private fun button(key: String, hover: String, command: String, style: Style): Component =
         Component.translatable(key).setStyle(
             style.withBold(true)
-                .withClickEvent(ClickEvent(ClickEvent.Action.RUN_COMMAND, command))
-                .withHoverEvent(HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable(hover)))
+                .withClickEvent(ClickEvent.RunCommand(command))
+                .withHoverEvent(HoverEvent.ShowText(Component.translatable(hover)))
         )
 
     private fun line(key: String, vararg args: Component): Component =

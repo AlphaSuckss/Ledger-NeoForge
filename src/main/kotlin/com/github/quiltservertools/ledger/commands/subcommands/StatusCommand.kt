@@ -14,6 +14,7 @@ import com.github.quiltservertools.ledger.utility.translate
 import net.minecraft.commands.Commands
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
+import java.net.URI
 
 object StatusCommand : BuildableCommand {
     override fun build(): LiteralNode =
@@ -56,10 +57,7 @@ object StatusCommand : BuildableCommand {
                     .setStyle(TextColorPallet.secondaryVariant)
                     .withStyle {
                         it.withClickEvent(
-                            ClickEvent(
-                                ClickEvent.Action.OPEN_URL,
-                                "https://github.com/AlphaSuckss/Ledger-NeoForge"
-                            )
+                            ClickEvent.OpenUrl(URI.create("https://github.com/AlphaSuckss/Ledger-NeoForge"))
                         )
                     }
             ).setStyle(TextColorPallet.secondary)
@@ -71,10 +69,7 @@ object StatusCommand : BuildableCommand {
                     .setStyle(TextColorPallet.secondaryVariant)
                     .withStyle {
                         it.withClickEvent(
-                            ClickEvent(
-                                ClickEvent.Action.OPEN_URL,
-                                "https://alphasuckss.github.io/Neo-Ledger-Docs/"
-                            )
+                            ClickEvent.OpenUrl(URI.create("https://alphasuckss.github.io/Neo-Ledger-Docs/"))
                         )
                     }
             ).setStyle(TextColorPallet.secondary)

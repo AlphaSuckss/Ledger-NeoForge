@@ -2,10 +2,10 @@ package com.github.quiltservertools.ledger.utility
 
 import com.mojang.serialization.Dynamic
 import net.minecraft.core.HolderLookup
+import net.minecraft.core.UUIDUtil
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.NbtOps
-import net.minecraft.nbt.Tag
 import net.minecraft.nbt.TagParser
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.util.datafix.DataFixers
@@ -24,13 +24,17 @@ const val COUNT = "count"
 const val UUID = "UUID"
 private const val MAX_PARSED_STATES = 4096
 
+fun CompoundTag.getUuidOrNull(key: String): java.util.UUID? = read(key, UUIDUtil.CODEC).orElse(null)
+
+fun CompoundTag.putUuid(key: String, uuid: java.util.UUID) = store(key, UUIDUtil.CODEC, uuid)
+
 object NbtUtils {
     private const val NO_PROPERTIES = ""
     private val stateStrings = ConcurrentHashMap<BlockState, String>()
     private val parsedStates = ConcurrentHashMap<ResourceLocation, ConcurrentHashMap<String, BlockState>>()
 
     fun blockStateString(state: BlockState): String? {
-        val cached = stateStrings[state] ?: (blockStateToProperties(state)?.asString ?: NO_PROPERTIES).also {
+        val cached = stateStrings[state] ?: (blockStateToProperties(state)?.toString() ?: NO_PROPERTIES).also {
             stateStrings[state] = it
         }
         return cached.ifEmpty { null }
@@ -39,7 +43,7 @@ object NbtUtils {
     fun parseBlockState(properties: String, name: ResourceLocation): BlockState {
         val byName = parsedStates.computeIfAbsent(name) { ConcurrentHashMap() }
         byName[properties]?.let { return it }
-        val state = blockStateFromProperties(TagParser.parseTag(properties), name)
+        val state = blockStateFromProperties(TagParser.parseCompoundFully(properties), name)
         if (byName.size < MAX_PARSED_STATES) byName[properties] = state
         return state
     }
@@ -47,26 +51,18 @@ object NbtUtils {
     fun blockStateToProperties(state: BlockState): CompoundTag? {
         val stateTag = McNbtUtils.writeBlockState(state)
         if (state.block.defaultBlockState() == state) return null
-        return if (stateTag.contains(
-                PROPERTIES,
-                Tag.TAG_COMPOUND.toInt()
-            )
-        ) {
-            stateTag.getCompound(PROPERTIES)
-        } else {
-            null
-        }
+        return stateTag.getCompound(PROPERTIES).orElse(null)
     }
 
     fun blockStateFromProperties(tag: CompoundTag, name: ResourceLocation): BlockState {
         val stateTag = CompoundTag()
         stateTag.putString("Name", name.toString())
         stateTag.put(PROPERTIES, tag)
-        return McNbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), stateTag)
+        return McNbtUtils.readBlockState(BuiltInRegistries.BLOCK, stateTag)
     }
 
     fun itemFromProperties(tag: String?, name: ResourceLocation, registries: HolderLookup.Provider): ItemStack {
-        val extraDataTag = TagParser.parseTag(tag ?: "{}")
+        val extraDataTag = TagParser.parseCompoundFully(tag ?: "{}")
         var itemTag = extraDataTag
         if (!extraDataTag.contains(COUNT)) {
             itemTag.putString("id", name.toString())

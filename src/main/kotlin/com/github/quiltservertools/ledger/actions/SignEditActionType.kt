@@ -12,8 +12,8 @@ class SignEditActionType : BlockChangeActionType() {
     override val identifier = "sign-edit"
 
     private fun textData(key: String): CompoundTag? {
-        val tag = extraData?.let { runCatching { TagParser.parseTag(it) }.getOrNull() } ?: return null
-        return if (tag.contains(key)) tag.getCompound(key) else null
+        val tag = extraData?.let { runCatching { TagParser.parseCompoundFully(it) }.getOrNull() } ?: return null
+        return tag.getCompound(key).orElse(null)
     }
 
     private fun applyText(server: MinecraftServer, key: String): Boolean {

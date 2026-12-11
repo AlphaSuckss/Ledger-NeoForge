@@ -145,7 +145,7 @@ object VirtualContainers {
         action.oldObjectIdentifier = session.container
         action.sourceName = Sources.PLAYER
         action.sourceProfile = player.gameProfile
-        action.extraData = stack.save(session.level.registryAccess()).asString
+        action.extraData = stack.save(session.level.registryAccess()).toString()
         return action
     }
 

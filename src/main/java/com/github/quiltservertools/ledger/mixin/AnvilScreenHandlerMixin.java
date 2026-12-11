@@ -12,15 +12,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(AnvilMenu.class)
 public abstract class AnvilScreenHandlerMixin {
-    @Inject(method = "lambda$onTake$2",
+    @WrapOperation(method = "lambda$onTake$2",
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/world/level/Level;removeBlock(Lnet/minecraft/core/BlockPos;Z)Z"))
-    private static void ledgerLogAnvilBreak(Player player, float breakChance, Level world, BlockPos pos, CallbackInfo ci) {
+    private static boolean ledgerLogAnvilBreak(Level world, BlockPos pos, boolean isMoving, Operation<Boolean> original, Player player) {
         BlockBreakCallback.EVENT.invoker().breakBlock(
                 world,
                 pos,
@@ -28,12 +26,13 @@ public abstract class AnvilScreenHandlerMixin {
                 null,
                 Sources.DECAY,
                 player);
+        return original.call(world, pos, isMoving);
     }
 
     @WrapOperation(method = "lambda$onTake$2",
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
-    private static boolean ledgerLogAnvilChange(Level instance, BlockPos blockPos, BlockState newBlockState, int flags, Operation<Boolean> original, Player player, float breakChance, Level world, BlockPos pos) {
+    private static boolean ledgerLogAnvilChange(Level world, BlockPos pos, BlockState newBlockState, int flags, Operation<Boolean> original, Player player) {
         BlockChangeCallback.EVENT.invoker().changeBlock(
                 world,
                 pos,
@@ -43,6 +42,6 @@ public abstract class AnvilScreenHandlerMixin {
                 null,
                 Sources.DECAY,
                 player);
-        return original.call(instance, blockPos, newBlockState, flags);
+        return original.call(world, pos, newBlockState, flags);
     }
 }

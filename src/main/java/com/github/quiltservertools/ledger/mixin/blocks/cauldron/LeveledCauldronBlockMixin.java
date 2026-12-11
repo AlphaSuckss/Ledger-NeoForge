@@ -4,6 +4,7 @@ import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
 import com.github.quiltservertools.ledger.utility.Sources;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
@@ -50,7 +51,7 @@ public abstract class LeveledCauldronBlockMixin {
 
     @Inject(method = "entityInside", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/block/LayeredCauldronBlock;handleEntityOnFireInside(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V"))
-    private void ledgerLogPlayerExtinguish(BlockState state, Level world, BlockPos pos, Entity entity, CallbackInfo ci) {
+    private void ledgerLogPlayerExtinguish(BlockState state, Level world, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier, CallbackInfo ci) {
         if (entity instanceof Player) {
             playerEntity = (Player) entity;
         }

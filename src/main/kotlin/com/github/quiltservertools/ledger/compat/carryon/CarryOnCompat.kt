@@ -25,7 +25,7 @@ object CarryOnCompat {
     @JvmStatic
     fun snapshotBlock(level: Level, pos: BlockPos): Any? {
         if (level.isClientSide || !enabled()) return null
-        val nbt = level.getBlockEntity(pos)?.saveWithoutMetadata(level.registryAccess())?.asString
+        val nbt = level.getBlockEntity(pos)?.saveWithoutMetadata(level.registryAccess())?.toString()
         return BlockSnapshot(level.getBlockState(pos), nbt)
     }
 
@@ -77,6 +77,6 @@ object CarryOnCompat {
         action.oldObjectIdentifier = action.objectIdentifier
         action.sourceName = SOURCE
         action.sourceProfile = player.gameProfile
-        action.extraData = tag.asString
+        action.extraData = tag.toString()
     }
 }

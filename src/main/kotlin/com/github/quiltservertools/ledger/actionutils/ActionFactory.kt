@@ -19,6 +19,7 @@ import com.github.quiltservertools.ledger.actions.SignEditActionType
 import com.github.quiltservertools.ledger.config.LedgerSettings
 import com.github.quiltservertools.ledger.utility.NbtUtils
 import com.github.quiltservertools.ledger.utility.Sources
+import com.github.quiltservertools.ledger.utility.putUuid
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.CompoundTag
@@ -115,7 +116,7 @@ object ActionFactory {
         }
         action.objectState = NbtUtils.blockStateString(state)
         action.oldObjectState = NbtUtils.blockStateString(oldState)
-        action.extraData = entity?.saveWithoutMetadata(world.registryAccess())?.asString
+        action.extraData = entity?.saveWithoutMetadata(world.registryAccess())?.toString()
     }
 
     fun itemInsertAction(world: Level, stack: ItemStack, pos: BlockPos, source: String): ItemInsertActionType {
@@ -168,7 +169,7 @@ object ActionFactory {
 
         setItemData(action, entity.blockPosition(), entity.level(), entity.item, Sources.PLAYER)
 
-        action.oldObjectState = entity.saveWithoutId(CompoundTag())?.asString
+        action.oldObjectState = entity.saveWithoutId(CompoundTag())?.toString()
         action.sourceProfile = source.gameProfile
 
         return action
@@ -182,7 +183,7 @@ object ActionFactory {
 
         setItemData(action, entity.blockPosition(), entity.level(), entity.item, Sources.PLAYER)
 
-        action.objectState = entity.saveWithoutId(CompoundTag())?.asString
+        action.objectState = entity.saveWithoutId(CompoundTag())?.toString()
         action.sourceProfile = source.gameProfile
 
         return action
@@ -218,7 +219,7 @@ object ActionFactory {
         val data = CompoundTag()
         data.put(SignEditActionType.OLD_TEXT, oldBlockEntity.saveWithoutMetadata(registries))
         data.put(SignEditActionType.NEW_TEXT, newBlockEntity.saveWithoutMetadata(registries))
-        action.extraData = data.asString
+        action.extraData = data.toString()
         action.sourceProfile = player?.gameProfile
         return action
     }
@@ -236,7 +237,7 @@ object ActionFactory {
         val data = CompoundTag()
         data.put(BookEditActionType.OLD_BOOK, oldStack.save(registries))
         data.put(BookEditActionType.NEW_BOOK, newStack.save(registries))
-        action.extraData = data.asString
+        action.extraData = data.toString()
         return action
     }
 
@@ -251,7 +252,7 @@ object ActionFactory {
         action.world = world.dimension().location()
         action.objectIdentifier = BuiltInRegistries.ITEM.getKey(stack.item)
         action.sourceName = source
-        action.extraData = stack.save(world.registryAccess())?.asString
+        action.extraData = stack.save(world.registryAccess())?.toString()
     }
 
     fun entityKillAction(world: Level, pos: BlockPos, entity: Entity, cause: DamageSource): EntityKillActionType =
@@ -283,7 +284,7 @@ object ActionFactory {
         action.objectIdentifier = BuiltInRegistries.ENTITY_TYPE.getKey(entity.type)
         action.sourceName = Sources.PLAYER
         action.sourceProfile = player.gameProfile
-        action.extraData = CompoundTag().apply { putUUID(UUID_KEY, entity.uuid) }.asString
+        action.extraData = CompoundTag().apply { putUuid(UUID_KEY, entity.uuid) }.toString()
         return action
     }
 
@@ -308,7 +309,7 @@ object ActionFactory {
                 tag.putString(PlayerDeathActionType.KILLER, killer.name.string)
             }
         }
-        action.extraData = tag.asString
+        action.extraData = tag.toString()
         return action
     }
 
@@ -349,7 +350,7 @@ object ActionFactory {
         action.world = world.dimension().location()
         action.objectIdentifier = BuiltInRegistries.ENTITY_TYPE.getKey(entity.type)
         action.sourceName = source
-        action.extraData = entity.saveWithoutId(CompoundTag())?.asString
+        action.extraData = entity.saveWithoutId(CompoundTag())?.toString()
     }
 
     fun entityChangeAction(
@@ -369,10 +370,10 @@ object ActionFactory {
         action.oldObjectIdentifier = BuiltInRegistries.ENTITY_TYPE.getKey(entity.type)
 
         if (itemStack != null) {
-            action.extraData = itemStack.save(world.registryAccess())?.asString
+            action.extraData = itemStack.save(world.registryAccess())?.toString()
         }
-        action.oldObjectState = oldEntityTags.asString
-        action.objectState = entity.saveWithoutId(CompoundTag())?.asString
+        action.oldObjectState = oldEntityTags.toString()
+        action.objectState = entity.saveWithoutId(CompoundTag())?.toString()
         action.sourceName = sourceType
 
         if (entityActor is Player) {
