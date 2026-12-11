@@ -115,7 +115,7 @@ object ActionFactory {
         }
         action.objectState = NbtUtils.blockStateString(state)
         action.oldObjectState = NbtUtils.blockStateString(oldState)
-        action.extraData = entity?.saveWithoutMetadata(world.registryAccess())?.asString
+        action.extraData = entity?.saveWithoutMetadata()?.asString
     }
 
     fun itemInsertAction(world: Level, stack: ItemStack, pos: BlockPos, source: String): ItemInsertActionType {
@@ -216,8 +216,8 @@ object ActionFactory {
         setBlockData(action, pos, world, state, state, source)
         val registries = world.registryAccess()
         val data = CompoundTag()
-        data.put(SignEditActionType.OLD_TEXT, oldBlockEntity.saveWithoutMetadata(registries))
-        data.put(SignEditActionType.NEW_TEXT, newBlockEntity.saveWithoutMetadata(registries))
+        data.put(SignEditActionType.OLD_TEXT, oldBlockEntity.saveWithoutMetadata())
+        data.put(SignEditActionType.NEW_TEXT, newBlockEntity.saveWithoutMetadata())
         action.extraData = data.asString
         action.sourceProfile = player?.gameProfile
         return action
@@ -234,8 +234,8 @@ object ActionFactory {
         action.sourceName = Sources.PLAYER
         action.sourceProfile = player.gameProfile
         val data = CompoundTag()
-        data.put(BookEditActionType.OLD_BOOK, oldStack.save(registries))
-        data.put(BookEditActionType.NEW_BOOK, newStack.save(registries))
+        data.put(BookEditActionType.OLD_BOOK, oldStack.save(CompoundTag()))
+        data.put(BookEditActionType.NEW_BOOK, newStack.save(CompoundTag()))
         action.extraData = data.asString
         return action
     }
@@ -251,7 +251,7 @@ object ActionFactory {
         action.world = world.dimension().location()
         action.objectIdentifier = BuiltInRegistries.ITEM.getKey(stack.item)
         action.sourceName = source
-        action.extraData = stack.save(world.registryAccess())?.asString
+        action.extraData = stack.save(CompoundTag())?.asString
     }
 
     fun entityKillAction(world: Level, pos: BlockPos, entity: Entity, cause: DamageSource): EntityKillActionType =
@@ -291,7 +291,7 @@ object ActionFactory {
         val action = PlayerDeathActionType()
         val killer = cause.entity ?: player.killCredit
         val causeId = cause.typeHolder().unwrapKey().map { it.location() }
-            .orElse(ResourceLocation.withDefaultNamespace(cause.msgId))
+            .orElse(ResourceLocation(cause.msgId))
 
         action.pos = player.blockPosition()
         action.world = player.level().dimension().location()
@@ -369,7 +369,7 @@ object ActionFactory {
         action.oldObjectIdentifier = BuiltInRegistries.ENTITY_TYPE.getKey(entity.type)
 
         if (itemStack != null) {
-            action.extraData = itemStack.save(world.registryAccess())?.asString
+            action.extraData = itemStack.save(CompoundTag())?.asString
         }
         action.oldObjectState = oldEntityTags.asString
         action.objectState = entity.saveWithoutId(CompoundTag())?.asString

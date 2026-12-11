@@ -1,5 +1,5 @@
 modLoader="kotlinforforge"
-loaderVersion="[5,)"
+loaderVersion="[4,)"
 license="LGPL-3.0"
 issueTrackerURL="https://github.com/AlphaSuckss/Ledger-NeoForge/issues"
 
@@ -23,70 +23,28 @@ config="ledger.mixins.json"
 
 [[dependencies.ledger]]
     modId="neoforge"
-    type="required"
-    versionRange="[${neo_version},)"
+    mandatory=true
+    versionRange="${neo_version_range}"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.ledger]]
     modId="minecraft"
-    type="required"
-    versionRange="[1.21.1]"
+    mandatory=true
+    versionRange="${minecraft_version_range}"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.ledger]]
     modId="kotlinforforge"
-    type="required"
+    mandatory=true
     versionRange="[${kff_version},)"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.ledger]]
-    modId="carryon"
-    type="optional"
-    versionRange="*"
-    ordering="NONE"
-    side="BOTH"
-
-[[dependencies.ledger]]
-    modId="create"
-    type="optional"
-    versionRange="*"
-    ordering="NONE"
-    side="BOTH"
-
-[[dependencies.ledger]]
-    modId="ftbchunks"
-    type="optional"
-    versionRange="*"
-    ordering="NONE"
-    side="BOTH"
-
-[[dependencies.ledger]]
     modId="openpartiesandclaims"
-    type="optional"
-    versionRange="*"
-    ordering="NONE"
-    side="BOTH"
-
-[[dependencies.ledger]]
-    modId="sophisticatedbackpacks"
-    type="optional"
-    versionRange="*"
-    ordering="NONE"
-    side="BOTH"
-
-[[dependencies.ledger]]
-    modId="sophisticatedstorage"
-    type="optional"
-    versionRange="*"
-    ordering="NONE"
-    side="BOTH"
-
-[[dependencies.ledger]]
-    modId="tensura"
-    type="optional"
+    mandatory=false
     versionRange="*"
     ordering="NONE"
     side="BOTH"

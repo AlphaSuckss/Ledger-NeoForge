@@ -11,7 +11,7 @@ fun addItem(rollbackStack: ItemStack, inventory: Container): Boolean {
         val stack = inventory.getItem(i)
         if (stack.isEmpty) {
             matchingCountLeft += rollbackStack.maxStackSize
-        } else if (ItemStack.isSameItemSameComponents(stack, rollbackStack)) {
+        } else if (ItemStack.isSameItemSameTags(stack, rollbackStack)) {
             matchingCountLeft += stack.maxStackSize - stack.count
         }
     }
@@ -29,7 +29,7 @@ fun addItem(rollbackStack: ItemStack, inventory: Container): Boolean {
                 inventory.setItem(i, rollbackStack.copyWithCount(requiredCount))
                 requiredCount = 0
             }
-        } else if (ItemStack.isSameItemSameComponents(stack, rollbackStack)) {
+        } else if (ItemStack.isSameItemSameTags(stack, rollbackStack)) {
             val countUntilMax = rollbackStack.maxStackSize - stack.count
             if (requiredCount > countUntilMax) {
                 inventory.setItem(i, rollbackStack.copyWithCount(rollbackStack.maxStackSize))
@@ -50,7 +50,7 @@ fun removeMatchingItem(rollbackStack: ItemStack, inventory: Container): Boolean 
     var matchingCount = 0
     for (i in 0 until inventory.containerSize) {
         val stack = inventory.getItem(i)
-        if (ItemStack.isSameItemSameComponents(stack, rollbackStack)) {
+        if (ItemStack.isSameItemSameTags(stack, rollbackStack)) {
             matchingCount += stack.count
         }
     }
@@ -60,7 +60,7 @@ fun removeMatchingItem(rollbackStack: ItemStack, inventory: Container): Boolean 
     var requiredCount = rollbackStack.count
     for (i in 0 until inventory.containerSize) {
         val stack = inventory.getItem(i)
-        if (ItemStack.isSameItemSameComponents(stack, rollbackStack)) {
+        if (ItemStack.isSameItemSameTags(stack, rollbackStack)) {
             if (requiredCount < stack.count) {
                 inventory.setItem(i, stack.copyWithCount(stack.count - requiredCount))
                 requiredCount = 0
@@ -85,7 +85,7 @@ fun removeMatchingItem(rollbackStack: ItemStack, handler: IItemHandler): Boolean
     var matchingCount = 0
     for (i in 0 until handler.slots) {
         val stack = handler.getStackInSlot(i)
-        if (ItemStack.isSameItemSameComponents(stack, rollbackStack)) {
+        if (ItemStack.isSameItemSameTags(stack, rollbackStack)) {
             matchingCount += handler.extractItem(i, stack.count, true).count
         }
     }
@@ -94,7 +94,7 @@ fun removeMatchingItem(rollbackStack: ItemStack, handler: IItemHandler): Boolean
     var requiredCount = rollbackStack.count
     for (i in 0 until handler.slots) {
         if (requiredCount <= 0) break
-        if (ItemStack.isSameItemSameComponents(handler.getStackInSlot(i), rollbackStack)) {
+        if (ItemStack.isSameItemSameTags(handler.getStackInSlot(i), rollbackStack)) {
             requiredCount -= handler.extractItem(i, requiredCount, false).count
         }
     }

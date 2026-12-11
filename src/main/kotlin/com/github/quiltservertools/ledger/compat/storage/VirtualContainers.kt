@@ -8,6 +8,7 @@ import com.github.quiltservertools.ledger.config.LedgerSettings
 import com.github.quiltservertools.ledger.database.ActionQueueService
 import com.github.quiltservertools.ledger.utility.ItemData
 import com.github.quiltservertools.ledger.utility.Sources
+import net.minecraft.nbt.CompoundTag
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.ResourceLocation
@@ -119,7 +120,7 @@ object VirtualContainers {
     private fun close(player: ServerPlayer, session: Session) {
         for ((data, change) in session.changes) {
             if (change == 0) continue
-            val stack = ItemStack(BuiltInRegistries.ITEM.wrapAsHolder(data.item), 1, data.changes)
+            val stack = data.toStack()
             if (stack.isEmpty) continue
             var left = kotlin.math.abs(change)
             while (left > 0) {
@@ -145,7 +146,7 @@ object VirtualContainers {
         action.oldObjectIdentifier = session.container
         action.sourceName = Sources.PLAYER
         action.sourceProfile = player.gameProfile
-        action.extraData = stack.save(session.level.registryAccess()).asString
+        action.extraData = stack.save(CompoundTag()).asString
         return action
     }
 
@@ -155,7 +156,7 @@ object VirtualContainers {
             if (slot.container is Inventory || slot.container is LocationalInventory || !slot.mayPickup(player)) continue
             val stack = slot.item
             if (stack.isEmpty) continue
-            val key = ItemData(stack.item, stack.componentsPatch)
+            val key = ItemData(stack)
             counts[key] = (counts[key] ?: 0) + stack.count
         }
         return counts

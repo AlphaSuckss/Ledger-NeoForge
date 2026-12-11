@@ -26,8 +26,8 @@ abstract class AbstractActionType : ActionType {
     override var timestamp: Instant = Instant.now()
     override var pos: BlockPos = BlockPos.ZERO
     override var world: ResourceLocation? = null
-    override var objectIdentifier: ResourceLocation = ResourceLocation.withDefaultNamespace("air")
-    override var oldObjectIdentifier: ResourceLocation = ResourceLocation.withDefaultNamespace("air")
+    override var objectIdentifier: ResourceLocation = ResourceLocation("air")
+    override var oldObjectIdentifier: ResourceLocation = ResourceLocation("air")
     override var objectState: String? = null
     override var oldObjectState: String? = null
     override var sourceName: String = Sources.UNKNOWN

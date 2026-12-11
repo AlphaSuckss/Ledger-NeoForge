@@ -22,13 +22,13 @@ import java.util.List;
 
 @Mixin(ShearsItem.class)
 public abstract class ShearsItemMixin {
-    @WrapOperation(method = "interactLivingEntity", at = @At(value = "INVOKE", target = "Lnet/neoforged/neoforge/common/IShearable;onSheared(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Ljava/util/List;"))
-    private List<ItemStack> ledgerLogShear(IShearable target, Player player, ItemStack item, Level level, BlockPos pos, Operation<List<ItemStack>> original, @Local(argsOnly = true) LivingEntity entity) {
+    @WrapOperation(method = "interactLivingEntity", at = @At(value = "INVOKE", target = "Lnet/neoforged/neoforge/common/IShearable;onSheared(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;I)Ljava/util/List;"))
+    private List<ItemStack> ledgerLogShear(IShearable target, Player player, ItemStack item, Level level, BlockPos pos, int fortune, Operation<List<ItemStack>> original, @Local(argsOnly = true) LivingEntity entity) {
         if (level.isClientSide || !(entity instanceof Sheep || entity instanceof SnowGolem)) {
-            return original.call(target, player, item, level, pos);
+            return original.call(target, player, item, level, pos, fortune);
         }
         CompoundTag oldEntityTags = entity.saveWithoutId(new CompoundTag());
-        List<ItemStack> drops = original.call(target, player, item, level, pos);
+        List<ItemStack> drops = original.call(target, player, item, level, pos, fortune);
         EntityModifyCallback.EVENT.invoker().modify(player.level(), entity.blockPosition(), oldEntityTags, entity, null, player, Sources.SHEAR);
         return drops;
     }

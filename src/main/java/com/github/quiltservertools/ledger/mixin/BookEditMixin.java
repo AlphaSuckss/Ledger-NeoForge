@@ -50,7 +50,7 @@ public abstract class BookEditMixin {
         if (!oldStack.is(Items.WRITABLE_BOOK)) return;
 
         ItemStack newStack = player.getInventory().getItem(index);
-        if (ItemStack.isSameItemSameComponents(oldStack, newStack)) return;
+        if (ItemStack.isSameItemSameTags(oldStack, newStack)) return;
 
         BookEditCallback.EVENT.invoker().edit(player, oldStack, newStack.copy());
     }

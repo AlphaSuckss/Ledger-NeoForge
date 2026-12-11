@@ -24,7 +24,7 @@ class SignEditActionType : BlockChangeActionType() {
             world.setBlockAndUpdate(pos, state)
         }
         val blockEntity = world.getBlockEntity(pos) ?: return false
-        blockEntity.loadWithComponents(tag, server.registryAccess())
+        blockEntity.load(tag)
         blockEntity.setChanged()
         world.chunkSource.blockChanged(pos)
 

@@ -6,6 +6,10 @@ import com.uchuhimo.konf.Item
 import net.minecraft.resources.ResourceLocation
 
 object LedgerSettings {
+    private const val DEFAULT_BATCH_SIZE = 1000
+    private const val DEFAULT_BATCH_DELAY = 10
+    private const val DEFAULT_QUEUE_WARNING = 250_000
+
     private val flagSpecs: List<ConfigSpec> = listOf(ActionsSpec, CompatSpec, NetworkingSpec, DatabaseSpec)
 
     @Volatile
@@ -89,8 +93,4 @@ object LedgerSettings {
         source: String,
         world: ResourceLocation?
     ): Boolean = isTargetBlacklisted(type, objectId, oldObjectId, world) || sourceBlacklist.contains(source)
-
-    private const val DEFAULT_BATCH_SIZE = 1000
-    private const val DEFAULT_BATCH_DELAY = 10
-    private const val DEFAULT_QUEUE_WARNING = 250_000
 }

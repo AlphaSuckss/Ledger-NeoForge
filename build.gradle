@@ -1,6 +1,6 @@
 plugins {
     id 'java-library'
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'net.neoforged.gradle.userdev' version '7.0.192'
     id 'org.jetbrains.kotlin.jvm' version '2.2.20'
     id 'com.gradleup.shadow' version '8.3.9'
 }
@@ -9,8 +9,14 @@ version = "${mod_version}+neoforge-${minecraft_version}"
 group = 'dev.alphasucks.ledger'
 base { archivesName = 'ledger' }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
-kotlin.jvmToolchain(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+kotlin {
+    jvmToolchain(17)
+    compilerOptions {
+        apiVersion = org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_1_9
+        languageVersion = org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_1_9
+    }
+}
 
 configurations {
     shade {
@@ -22,22 +28,19 @@ configurations {
     }
 }
 
-neoForge {
-    version = project.neo_version
+subsystems {
     parchment {
-        mappingsVersion = project.parchment_mappings_version
         minecraftVersion = project.parchment_minecraft_version
+        mappingsVersion = project.parchment_mappings_version
     }
-    runs {
-        server {
-            server()
-            programArgument '--nogui'
-        }
-    }
-    mods {
-        ledger {
-            sourceSet(sourceSets.main)
-        }
+}
+
+jarJar.enable()
+
+runs {
+    server {
+        programArgument '--nogui'
+        modSource sourceSets.main
     }
 }
 
@@ -48,13 +51,10 @@ repositories {
         forRepository { maven { url = 'https://api.modrinth.com/maven' } }
         filter { includeGroup 'maven.modrinth' }
     }
-    exclusiveContent {
-        forRepository { maven { url = 'https://cursemaven.com' } }
-        filter { includeGroup 'curse.maven' }
-    }
 }
 
 dependencies {
+    implementation "net.neoforged:neoforge:${neo_version}"
     implementation "thedarkcolour:kotlinforforge-neoforge:${kff_version}"
 
     [
@@ -67,15 +67,17 @@ dependencies {
     ].each {
         implementation it
         shade it
-        additionalRuntimeClasspath(it) {
-            exclude group: 'org.jetbrains.kotlin'
-            exclude group: 'org.jetbrains.kotlinx'
-        }
     }
 
     implementation('com.zaxxer:HikariCP:7.0.2') { exclude group: 'org.slf4j' }
     shade 'com.zaxxer:HikariCP:7.0.2'
-    additionalRuntimeClasspath('com.zaxxer:HikariCP:7.0.2') { exclude group: 'org.slf4j' }
+
+    jarJar(implementation('io.github.llamalad7:mixinextras-neoforge')) {
+        version {
+            strictly '[0.4.1,)'
+            prefer '0.4.1'
+        }
+    }
 
     jarJar(implementation('org.xerial:sqlite-jdbc')) {
         version {
@@ -83,7 +85,6 @@ dependencies {
             prefer '3.44.1.0'
         }
     }
-    additionalRuntimeClasspath 'org.xerial:sqlite-jdbc:3.44.1.0'
 
     [
         'com.h2database:h2:2.3.232': '[2.3.232,2.4)',
@@ -99,25 +100,24 @@ dependencies {
                 prefer driverVersion
             }
         }
-        additionalRuntimeClasspath(notation) { transitive = false }
     }
-    compileOnly 'maven.modrinth:create:6.0.10+mc1.21.1'
-    compileOnly 'maven.modrinth:open-parties-and-claims:neoforge-1.21.1-0.34.1'
-    compileOnly 'curse.maven:ftb-chunks-forge-314906:10122163'
-    compileOnly 'curse.maven:ftb-teams-forge-404468:9434081'
-    compileOnly 'curse.maven:ftb-library-forge-404465:10116940'
+    compileOnly 'maven.modrinth:open-parties-and-claims:neoforge-1.20.2-0.25.8'
 }
 
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
 var modProperties = [
-    mod_version   : mod_version,
-    neo_version   : neo_version,
-    kff_version   : kff_version,
+    mod_version            : mod_version,
+    neo_version_range      : neo_version_range,
+    minecraft_version_range: minecraft_version_range,
+    kff_version            : kff_version,
 ]
 processResources {
     inputs.properties modProperties
-    filesMatching('META-INF/neoforge.mods.toml') { expand modProperties }
+    filesMatching('META-INF/mods.toml') { expand modProperties }
+    from('src/main/resources/assets/ledger/lang/en_us.json') {
+        into 'data/ledger/lang'
+    }
 }
 
 jar {
@@ -152,12 +152,18 @@ shadowJar {
     mergeServiceFiles()
 }
 
+tasks.named('jarJar') {
+    destinationDirectory = layout.buildDirectory.dir('jarjar')
+}
+
 def bundleJar = tasks.register('bundleJar', Jar) {
     archiveClassifier = ''
     from(zipTree(tasks.named('shadowJar').flatMap { it.archiveFile })) {
         exclude 'META-INF/MANIFEST.MF'
     }
-    from(tasks.named('jarJar'))
+    from(zipTree(tasks.named('jarJar').flatMap { it.archiveFile })) {
+        include 'META-INF/jarjar/**'
+    }
     manifest.attributes(
         'Implementation-Title': 'Ledger',
         'Implementation-Version': project.mod_version

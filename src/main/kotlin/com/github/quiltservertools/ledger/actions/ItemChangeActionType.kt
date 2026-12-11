@@ -29,7 +29,7 @@ import net.minecraft.world.level.block.ChestBlock
 import net.minecraft.world.level.block.LecternBlock
 import net.minecraft.world.level.block.entity.ChestBlockEntity
 import net.minecraft.world.level.block.entity.LecternBlockEntity
-import net.neoforged.neoforge.capabilities.Capabilities
+import net.neoforged.neoforge.common.capabilities.Capabilities
 
 abstract class ItemChangeActionType : AbstractActionType() {
     override fun getTranslationType(): String {
@@ -125,7 +125,8 @@ abstract class ItemChangeActionType : AbstractActionType() {
                     return true
                 }
             }
-            world.getCapability(Capabilities.ItemHandler.BLOCK, pos, null)?.let { return removeMatchingItem(rollbackStack, it) }
+            world.getBlockEntity(pos)?.getCapability(Capabilities.ITEM_HANDLER)?.resolve()?.orElse(null)
+                ?.let { return removeMatchingItem(rollbackStack, it) }
         }
 
         return false
@@ -147,7 +148,8 @@ abstract class ItemChangeActionType : AbstractActionType() {
                     return true
                 }
             }
-            world.getCapability(Capabilities.ItemHandler.BLOCK, pos, null)?.let { return addItem(rollbackStack, it) }
+            world.getBlockEntity(pos)?.getCapability(Capabilities.ITEM_HANDLER)?.resolve()?.orElse(null)
+                ?.let { return addItem(rollbackStack, it) }
         }
 
         return false

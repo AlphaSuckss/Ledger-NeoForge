@@ -4,6 +4,7 @@ import com.github.quiltservertools.ledger.Ledger
 import com.github.quiltservertools.ledger.commands.CommandConsts
 import com.github.quiltservertools.ledger.commands.arguments.SearchParamArgument
 import com.github.quiltservertools.ledger.database.DatabaseManager
+import com.github.quiltservertools.ledger.network.Networking
 import com.github.quiltservertools.ledger.network.packet.LedgerPacketTypes
 import com.github.quiltservertools.ledger.network.packet.response.ResponseCodes
 import com.github.quiltservertools.ledger.network.packet.response.ResponseContent
@@ -14,24 +15,24 @@ import com.github.quiltservertools.ledger.utility.TextColorPallet
 import kotlinx.coroutines.launch
 import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.network.chat.Component
-import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
+import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerPlayer
-import net.neoforged.neoforge.network.handling.IPayloadContext
-import net.neoforged.neoforge.network.handling.IPayloadHandler
 
 data class SearchC2SPacket(val args: String, val pages: Int) : CustomPacketPayload {
 
-    override fun type() = ID
+    override fun write(buf: FriendlyByteBuf) {
+        buf.writeUtf(args)
+        buf.writeInt(pages)
+    }
 
-    companion object : IPayloadHandler<SearchC2SPacket> {
-        val ID: CustomPacketPayload.Type<SearchC2SPacket> = CustomPacketPayload.Type(LedgerPacketTypes.SEARCH.id)
-        val CODEC: StreamCodec<FriendlyByteBuf, SearchC2SPacket> = CustomPacketPayload.codec({ _, _ -> TODO() }, {
-            SearchC2SPacket(it.readUtf(), it.readInt())
-        })
+    override fun id() = ID
 
-        override fun handle(payload: SearchC2SPacket, context: IPayloadContext) {
-            val player = context.player() as ServerPlayer
+    companion object : Networking.PayloadHandler<SearchC2SPacket> {
+        val ID: ResourceLocation = LedgerPacketTypes.SEARCH.id
+        val READER = FriendlyByteBuf.Reader { SearchC2SPacket(it.readUtf(), it.readInt()) }
+
+        override fun handle(payload: SearchC2SPacket, player: ServerPlayer) {
             if (!Permissions.check(player, "ledger.networking", CommandConsts.PERMISSION_LEVEL) ||
                 !Permissions.check(player, "ledger.commands.search", CommandConsts.PERMISSION_LEVEL)
             ) {

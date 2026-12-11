@@ -42,12 +42,11 @@ import net.neoforged.neoforge.common.NeoForge
 import net.neoforged.neoforge.event.RegisterCommandsEvent
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent
 import net.neoforged.neoforge.event.server.ServerStoppedEvent
-import net.neoforged.neoforge.event.tick.ServerTickEvent
+import net.neoforged.neoforge.event.TickEvent
 import net.neoforged.neoforge.server.permission.events.PermissionGatherEvent
 import org.apache.logging.log4j.LogManager
 import org.apache.logging.log4j.Logger
 import org.jetbrains.exposed.sql.vendors.SQLiteDialect
-import thedarkcolour.kotlinforforge.neoforge.forge.MOD_BUS
 import java.nio.file.Files
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
@@ -101,13 +100,13 @@ object Ledger : CoroutineScope {
 
         ServerTranslations.load()
 
-        MOD_BUS.addListener(Networking::registerPayloads)
+        Networking.register()
         NeoForge.EVENT_BUS.addListener(ServerAboutToStartEvent::class.java) { serverStarting(it.server) }
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent::class.java) { serverStopped(it.server) }
         NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent::class.java) { registerCommands(it.dispatcher) }
         NeoForge.EVENT_BUS.addListener(PermissionGatherEvent.Nodes::class.java, Permissions::gatherNodes)
-        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post::class.java) {
-            if (it.server.tickCount % SETTINGS_REFRESH_TICKS == 0) LedgerSettings.refresh()
+        NeoForge.EVENT_BUS.addListener(TickEvent.ServerTickEvent::class.java) {
+            if (it.phase == TickEvent.Phase.END && it.server.tickCount % SETTINGS_REFRESH_TICKS == 0) LedgerSettings.refresh()
         }
         RollbackManager.register()
     }
@@ -182,7 +181,7 @@ object Ledger : CoroutineScope {
         registerEntityListeners()
     }
 
-    fun identifier(path: String): ResourceLocation = ResourceLocation.fromNamespaceAndPath(MOD_ID, path)
+    fun identifier(path: String): ResourceLocation = ResourceLocation(MOD_ID, path)
 }
 
 fun logDebug(message: String) = Ledger.logger.debug(message)

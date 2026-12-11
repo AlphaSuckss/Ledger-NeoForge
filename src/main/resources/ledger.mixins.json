@@ -3,9 +3,8 @@
     "minVersion": "0.8",
     "package": "com.github.quiltservertools.ledger.mixin",
     "plugin": "com.github.quiltservertools.ledger.platform.LedgerMixinPlugin",
-    "compatibilityLevel": "JAVA_21",
+    "compatibilityLevel": "JAVA_17",
     "mixins": [
-        "AbstractBlockMixin",
         "AnvilScreenHandlerMixin",
         "AxeItemMixin",
         "BlockItemMixin",
@@ -24,7 +23,7 @@
         "HoeItemMixin",
         "HoneycombItemMixin",
         "ItemScattererMixin",
-        "JukeboxPlayableComponentMixin",
+        "RecordItemMixin",
         "LockableContainerBlockEntityMixin",
         "NetherPortalMixin",
         "ScreenHandlerMixin",
@@ -83,15 +82,6 @@
         "blocks.lectern.ScreenHandlerMixin",
         "blocks.sign.AbstractSignBlockMixin",
         "blocks.sign.SignBlockEntityMixin",
-        "compat.carryon.PickupHandlerMixin",
-        "compat.carryon.PlacementHandlerMixin",
-        "compat.create.AbstractContraptionEntityMixin",
-        "compat.create.BlockHelperMixin",
-        "compat.create.ContraptionMixin",
-        "compat.create.ControlledContraptionEntityAccessor",
-        "compat.create.DeployerHandlerMixin",
-        "compat.create.HarvesterMovementBehaviourMixin",
-        "compat.create.SmartBlockEntityTickerMixin",
         "compat.neoforge.FakePlayerMixin",
         "entities.ArmorStandEntityMixin",
         "entities.CatEntityMixin",
@@ -132,8 +122,10 @@
         "preview.LootableContainerBlockEntityMixin",
         "preview.ServerPlayerEntityMixin",
         "platform.CommonHooksMixin",
+        "platform.ServerCommonPacketListenerImplMixin",
         "platform.ServerPlayerGameModeMixin",
-        "platform.ServerPlayerMixin"
+        "platform.ServerPlayerMixin",
+        "platform.ServerboundCustomPayloadPacketMixin"
     ],
     "injectors": {
         "defaultRequire": 1
