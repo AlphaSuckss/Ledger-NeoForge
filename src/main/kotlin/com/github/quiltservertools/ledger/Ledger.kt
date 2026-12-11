@@ -182,7 +182,7 @@ object Ledger : CoroutineScope {
         registerEntityListeners()
     }
 
-    fun identifier(path: String): ResourceLocation = ResourceLocation.fromNamespaceAndPath(MOD_ID, path)
+    fun identifier(path: String): ResourceLocation = ResourceLocation(MOD_ID, path)
 }
 
 fun logDebug(message: String) = Ledger.logger.debug(message)

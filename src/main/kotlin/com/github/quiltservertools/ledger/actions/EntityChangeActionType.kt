@@ -39,7 +39,7 @@ class EntityChangeActionType : AbstractActionType() {
             val itemTag = TagParser.parseTag(extraData)
             return ItemStack.parse(registryManager, itemTag).orElse(ItemStack.EMPTY)
         } catch (_: CommandSyntaxException) {
-            val item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(extraData))
+            val item = BuiltInRegistries.ITEM.get(ResourceLocation(extraData))
             return item.defaultInstance
         }
     }

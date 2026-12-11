@@ -25,7 +25,7 @@ public abstract class JukeBoxBlockMixin {
     public static BooleanProperty HAS_RECORD;
 
     @Inject(method = "useWithoutItem", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/block/entity/JukeboxBlockEntity;popOutTheItem()V"))
+            target = "Lnet/minecraft/world/level/block/entity/JukeboxBlockEntity;popOutRecord()V"))
     private void ledgerLogDiscRemoved(BlockState blockState, Level world, BlockPos pos, Player player,
                                       BlockHitResult hit, CallbackInfoReturnable<InteractionResult> cir) {
         BlockChangeCallback.EVENT.invoker().changeBlock(

@@ -5,7 +5,6 @@ import com.github.quiltservertools.ledger.actions.ActionType
 import com.github.quiltservertools.ledger.actions.ItemChangeActionType
 import com.github.quiltservertools.ledger.actions.MobActionType
 import com.github.quiltservertools.ledger.actions.PlayerDeathActionType
-import com.github.quiltservertools.ledger.compat.create.ContraptionMoveActionType
 import com.github.quiltservertools.ledger.config.RollbackSpec
 import com.github.quiltservertools.ledger.database.DatabaseManager
 import com.github.quiltservertools.ledger.logInfo
@@ -139,7 +138,6 @@ object RollbackManager {
 
     fun canApply(action: ActionType): Boolean = when {
         action is PlayerDeathActionType -> false
-        action is ContraptionMoveActionType -> false
         action is ItemChangeActionType && action.sourceName == Sources.DISPENSER -> false
         else -> true
     }

@@ -1,7 +1,6 @@
 package com.github.quiltservertools.ledger.compat
 
 import com.github.quiltservertools.ledger.actions.ActionType
-import com.github.quiltservertools.ledger.compat.create.CreateCompat
 import com.github.quiltservertools.ledger.config.CompatSpec
 import com.github.quiltservertools.ledger.config.LedgerSettings
 import com.github.quiltservertools.ledger.database.ActionQueueService
@@ -37,11 +36,10 @@ object FakePlayerCompat {
             return true
         }
 
-        val create = CreateCompat.isCreateFakePlayer(player)
-        val fallback = if (create) CreateCompat.fakePlayerSource(player) else sourceName(player)
+        val fallback = sourceName(player)
         val finish = { owner: GameProfile? ->
             action.sourceProfile = owner
-            action.sourceName = if (create && owner != null) CreateCompat.SOURCE else fallback
+            action.sourceName = fallback
             ActionQueueService.addToQueue(action)
         }
 

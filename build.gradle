@@ -10,7 +10,13 @@ group = 'dev.alphasucks.ledger'
 base { archivesName = 'ledger' }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
-kotlin.jvmToolchain(21)
+kotlin {
+    jvmToolchain(21)
+    compilerOptions {
+        apiVersion = org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_1_9
+        languageVersion = org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_0
+    }
+}
 
 configurations {
     shade {
@@ -49,8 +55,8 @@ repositories {
         filter { includeGroup 'maven.modrinth' }
     }
     exclusiveContent {
-        forRepository { maven { url = 'https://cursemaven.com' } }
-        filter { includeGroup 'curse.maven' }
+        forRepository { maven { url = 'https://maven.ftb.dev/releases' } }
+        filter { includeGroupAndSubgroups 'dev.ftb' }
     }
 }
 
@@ -101,19 +107,19 @@ dependencies {
         }
         additionalRuntimeClasspath(notation) { transitive = false }
     }
-    compileOnly 'maven.modrinth:create:6.0.10+mc1.21.1'
-    compileOnly 'maven.modrinth:open-parties-and-claims:neoforge-1.21.1-0.34.1'
-    compileOnly 'curse.maven:ftb-chunks-forge-314906:10122163'
-    compileOnly 'curse.maven:ftb-teams-forge-404468:9434081'
-    compileOnly 'curse.maven:ftb-library-forge-404465:10116940'
+    compileOnly 'maven.modrinth:open-parties-and-claims:neoforge-1.20.6-0.25.8'
+    compileOnly('dev.ftb.mods:ftb-chunks-neoforge:2006.1.0') { transitive = false }
+    compileOnly('dev.ftb.mods:ftb-teams-neoforge:2006.1.0') { transitive = false }
+    compileOnly('dev.ftb.mods:ftb-library-neoforge:2006.1.2') { transitive = false }
 }
 
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
 var modProperties = [
-    mod_version   : mod_version,
-    neo_version   : neo_version,
-    kff_version   : kff_version,
+    mod_version            : mod_version,
+    neo_version_range      : neo_version_range,
+    minecraft_version_range: minecraft_version_range,
+    kff_version            : kff_version,
 ]
 processResources {
     inputs.properties modProperties
