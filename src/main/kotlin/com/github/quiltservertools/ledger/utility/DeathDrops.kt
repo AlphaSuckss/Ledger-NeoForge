@@ -11,9 +11,9 @@ import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.Mob
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
-import net.neoforged.bus.api.EventPriority
-import net.neoforged.neoforge.common.NeoForge
-import net.neoforged.neoforge.event.entity.living.LivingDropsEvent
+import net.minecraftforge.common.MinecraftForge
+import net.minecraftforge.event.entity.living.LivingDropsEvent
+import net.minecraftforge.eventbus.api.EventPriority
 import java.util.IdentityHashMap
 
 object DeathDrops {
@@ -32,7 +32,7 @@ object DeathDrops {
     private val dying = IdentityHashMap<LivingEntity, Death>()
 
     fun register() {
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, LivingDropsEvent::class.java) { event ->
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, LivingDropsEvent::class.java) { event ->
             val death = dying[event.entity] ?: return@addListener
             if (event.isCanceled) {
                 death.dropsLost = true

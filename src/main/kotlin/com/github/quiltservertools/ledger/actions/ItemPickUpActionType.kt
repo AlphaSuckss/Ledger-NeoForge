@@ -16,14 +16,13 @@ import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.entity.item.ItemEntity
 import net.minecraft.world.item.BlockItem
-import net.minecraft.world.item.ItemNameBlockItem
 
 open class ItemPickUpActionType : AbstractActionType() {
     override val identifier = "item-pick-up"
 
     override fun getTranslationType(): String {
-        val item = BuiltInRegistries.ITEM.get(objectIdentifier)
-        return if (item is BlockItem && item !is ItemNameBlockItem) {
+        val item = BuiltInRegistries.ITEM.getValue(objectIdentifier)
+        return if (item is BlockItem && item.descriptionId.startsWith("block.")) {
             "block"
         } else {
             "item"

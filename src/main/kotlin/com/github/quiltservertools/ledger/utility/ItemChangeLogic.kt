@@ -2,8 +2,8 @@ package com.github.quiltservertools.ledger.utility
 
 import net.minecraft.world.Container
 import net.minecraft.world.item.ItemStack
-import net.neoforged.neoforge.items.IItemHandler
-import net.neoforged.neoforge.items.ItemHandlerHelper
+import net.minecraftforge.items.IItemHandler
+import net.minecraftforge.items.ItemHandlerHelper
 
 fun addItem(rollbackStack: ItemStack, inventory: Container): Boolean {
     var matchingCountLeft = 0

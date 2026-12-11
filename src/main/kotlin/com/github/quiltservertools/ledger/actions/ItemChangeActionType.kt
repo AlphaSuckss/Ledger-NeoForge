@@ -21,7 +21,6 @@ import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.Container
 import net.minecraft.world.WorldlyContainerHolder
 import net.minecraft.world.item.BlockItem
-import net.minecraft.world.item.ItemNameBlockItem
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.level.block.Blocks
@@ -29,12 +28,13 @@ import net.minecraft.world.level.block.ChestBlock
 import net.minecraft.world.level.block.LecternBlock
 import net.minecraft.world.level.block.entity.ChestBlockEntity
 import net.minecraft.world.level.block.entity.LecternBlockEntity
-import net.neoforged.neoforge.capabilities.Capabilities
+import net.minecraftforge.common.capabilities.ForgeCapabilities
+import net.minecraftforge.items.IItemHandler
 
 abstract class ItemChangeActionType : AbstractActionType() {
     override fun getTranslationType(): String {
-        val item = BuiltInRegistries.ITEM.get(objectIdentifier)
-        return if (item is BlockItem && item !is ItemNameBlockItem) {
+        val item = BuiltInRegistries.ITEM.getValue(objectIdentifier)
+        return if (item is BlockItem && item.descriptionId.startsWith("block.")) {
             "block"
         } else {
             "item"
@@ -109,6 +109,9 @@ abstract class ItemChangeActionType : AbstractActionType() {
         return inventory
     }
 
+    private fun itemHandler(world: ServerLevel): IItemHandler? =
+        world.getBlockEntity(pos)?.getCapability(ForgeCapabilities.ITEM_HANDLER, null)?.resolve()?.orElse(null)
+
     protected fun removeMatchingItem(server: MinecraftServer): Boolean {
         val world = server.getWorld(world)
         val inventory = world?.let { getInventory(it) }
@@ -125,7 +128,7 @@ abstract class ItemChangeActionType : AbstractActionType() {
                     return true
                 }
             }
-            world.getCapability(Capabilities.ItemHandler.BLOCK, pos, null)?.let { return removeMatchingItem(rollbackStack, it) }
+            itemHandler(world)?.let { return removeMatchingItem(rollbackStack, it) }
         }
 
         return false
@@ -147,7 +150,7 @@ abstract class ItemChangeActionType : AbstractActionType() {
                     return true
                 }
             }
-            world.getCapability(Capabilities.ItemHandler.BLOCK, pos, null)?.let { return addItem(rollbackStack, it) }
+            itemHandler(world)?.let { return addItem(rollbackStack, it) }
         }
 
         return false
