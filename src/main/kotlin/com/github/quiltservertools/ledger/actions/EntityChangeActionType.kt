@@ -18,7 +18,6 @@ import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.decoration.HangingEntity
 import net.minecraft.world.entity.decoration.ItemFrame
 import net.minecraft.world.item.BlockItem
-import net.minecraft.world.item.ItemNameBlockItem
 import net.minecraft.world.item.ItemStack
 
 class EntityChangeActionType : AbstractActionType() {
@@ -26,7 +25,7 @@ class EntityChangeActionType : AbstractActionType() {
 
     override fun getTranslationType(): String {
         val item = getStack(RegistryAccess.EMPTY).item
-        return if (item is BlockItem && item !is ItemNameBlockItem) {
+        return if (item is BlockItem && item.descriptionId.startsWith("block.")) {
             "block"
         } else {
             "item"
@@ -39,7 +38,7 @@ class EntityChangeActionType : AbstractActionType() {
             val itemTag = TagParser.parseTag(extraData)
             return ItemStack.parse(registryManager, itemTag).orElse(ItemStack.EMPTY)
         } catch (_: CommandSyntaxException) {
-            val item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(extraData))
+            val item = BuiltInRegistries.ITEM.getValue(ResourceLocation.parse(extraData))
             return item.defaultInstance
         }
     }
@@ -67,7 +66,7 @@ class EntityChangeActionType : AbstractActionType() {
             text.append(Component.literal(" ").append(Component.translatable("text.ledger.action_message.with")).append(" "))
             text.append(
                 Component.translatable(
-                    stack.descriptionId
+                    stack.item.descriptionId
                 ).setStyle(TextColorPallet.secondaryVariant).withStyle {
                     it.withHoverEvent(
                         HoverEvent(

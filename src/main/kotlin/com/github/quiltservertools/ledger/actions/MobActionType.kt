@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerEntity
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.EntitySpawnReason
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.phys.Vec3
 
@@ -24,11 +25,11 @@ internal object MobActions {
         if (tag.hasUUID(UUID)) world.getEntity(tag.getUUID(UUID)) else null
 
     private fun create(world: ServerLevel, pos: BlockPos, type: ResourceLocation, data: String?): Entity? {
-        if (pos.y < world.minBuildHeight) return null
+        if (pos.y < world.minY) return null
         val tag = parse(data) ?: return null
         if (findEntity(world, tag)?.isAlive == true) return null
         val entityType = BuiltInRegistries.ENTITY_TYPE.getOptional(type).orElse(null) ?: return null
-        val entity = entityType.create(world) ?: return null
+        val entity = entityType.create(world, EntitySpawnReason.COMMAND) ?: return null
         entity.load(tag)
         reset(entity)
         return entity

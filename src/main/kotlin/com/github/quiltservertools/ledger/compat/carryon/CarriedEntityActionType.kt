@@ -7,6 +7,7 @@ import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.TagParser
 import net.minecraft.server.MinecraftServer
 import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.EntitySpawnReason
 import net.minecraft.world.phys.Vec3
 
 abstract class CarriedEntityActionType : AbstractActionType() {
@@ -19,7 +20,7 @@ abstract class CarriedEntityActionType : AbstractActionType() {
 
         val type = BuiltInRegistries.ENTITY_TYPE.getOptional(objectIdentifier)
         if (type.isEmpty) return false
-        val entity = type.get().create(world) ?: return false
+        val entity = type.get().create(world, EntitySpawnReason.COMMAND) ?: return false
         entity.load(tag)
         entity.setDeltaMovement(Vec3.ZERO)
         return world.addFreshEntity(entity)

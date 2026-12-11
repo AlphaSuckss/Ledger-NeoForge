@@ -6,10 +6,10 @@ import com.github.quiltservertools.ledger.config.SearchSpec
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.Entity
-import net.neoforged.neoforge.server.permission.PermissionAPI
-import net.neoforged.neoforge.server.permission.events.PermissionGatherEvent
-import net.neoforged.neoforge.server.permission.nodes.PermissionNode
-import net.neoforged.neoforge.server.permission.nodes.PermissionTypes
+import net.minecraftforge.server.permission.PermissionAPI
+import net.minecraftforge.server.permission.events.PermissionGatherEvent
+import net.minecraftforge.server.permission.nodes.PermissionNode
+import net.minecraftforge.server.permission.nodes.PermissionTypes
 import java.util.function.Predicate
 
 object Permissions {
@@ -65,10 +65,10 @@ object Permissions {
     @JvmStatic
     fun check(entity: Entity, permission: String, defaultRequiredLevel: Int): Boolean {
         val node = nodes[permission]
-        return if (entity is ServerPlayer && node != null) {
-            PermissionAPI.getPermission(entity, node)
-        } else {
-            entity.createCommandSourceStack().hasPermission(defaultRequiredLevel)
+        return when {
+            entity is ServerPlayer && node != null -> PermissionAPI.getPermission(entity, node)
+            entity is ServerPlayer -> entity.createCommandSourceStack().hasPermission(defaultRequiredLevel)
+            else -> defaultRequiredLevel <= 0
         }
     }
 }
