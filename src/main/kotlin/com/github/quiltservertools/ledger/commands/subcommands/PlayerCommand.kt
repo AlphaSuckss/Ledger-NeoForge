@@ -30,7 +30,7 @@ object PlayerCommand : BuildableCommand {
                     .then(
                         literal("info")
                             .executes {
-                                lookupPlayer(GameProfileArgument.getGameProfiles(it, "player"), it.source)
+                                lookupPlayer(GameProfileArgument.getGameProfiles(it, "player").map { GameProfile(it.id, it.name) }, it.source)
                             }
                     )
                     .then(
@@ -58,7 +58,7 @@ object PlayerCommand : BuildableCommand {
         )
     }
 
-    private fun lookupPlayer(profiles: MutableCollection<GameProfile>, source: CommandSourceStack): Int {
+    private fun lookupPlayer(profiles: Collection<GameProfile>, source: CommandSourceStack): Int {
         Ledger.launch {
             val players = DatabaseManager.searchPlayers(profiles.toSet())
             MessageUtils.sendPlayerMessage(source, players)

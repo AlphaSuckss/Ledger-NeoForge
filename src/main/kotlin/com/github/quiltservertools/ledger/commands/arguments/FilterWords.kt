@@ -6,7 +6,7 @@ import com.github.quiltservertools.ledger.registry.ActionRegistry
 import com.github.quiltservertools.ledger.utility.Negatable
 import com.github.quiltservertools.ledger.utility.Sources
 import net.minecraft.core.registries.BuiltInRegistries
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.tags.BlockTags
 import net.minecraft.tags.TagKey
 import net.minecraft.world.level.block.Block
@@ -44,7 +44,7 @@ object FilterWords {
 
         val actions = mutableSetOf<Negatable<String>>()
         val sources = mutableSetOf<Negatable<String>>()
-        val objects = mutableSetOf<Negatable<ResourceLocation>>()
+        val objects = mutableSetOf<Negatable<Identifier>>()
 
         for (entry in filters) {
             val filter = entry.property

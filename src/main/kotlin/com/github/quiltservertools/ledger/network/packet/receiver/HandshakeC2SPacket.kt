@@ -45,13 +45,12 @@ data class HandshakeC2SPacket(val nbt: CompoundTag?) : CustomPacketPayload {
                     PacketDistributor.sendToPlayer(player, packet)
                     player.enableNetworking()
                 } else {
-                    player.displayClientMessage(
+                    player.sendSystemMessage(
                         Component.translatable(
                             "text.ledger.network.protocols_mismatched",
                             Networking.PROTOCOL_VERSION,
                             info.get().protocolVersion
-                        ),
-                            false
+                        )
                     )
                     logInfo(
                         "${player.name.string} joined the server with a Ledger compatible client mod, " +
@@ -60,7 +59,7 @@ data class HandshakeC2SPacket(val nbt: CompoundTag?) : CustomPacketPayload {
                     )
                 }
             } else {
-                player.displayClientMessage(Component.translatable("text.ledger.network.no_mod_info"), false)
+                player.sendSystemMessage(Component.translatable("text.ledger.network.no_mod_info"))
             }
         }
         private fun readInfo(nbt: CompoundTag?): Optional<ModInfo> {
@@ -69,7 +68,7 @@ data class HandshakeC2SPacket(val nbt: CompoundTag?) : CustomPacketPayload {
             }
 
             return Optional.of(
-                ModInfo(nbt.getString("modid"), nbt.getString("version"), nbt.getInt("protocol_version"))
+                ModInfo(nbt.getStringOr("modid", ""), nbt.getStringOr("version", ""), nbt.getIntOr("protocol_version", 0))
             )
         }
     }

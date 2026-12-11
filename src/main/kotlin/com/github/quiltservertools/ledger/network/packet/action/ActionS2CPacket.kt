@@ -5,14 +5,15 @@ import com.github.quiltservertools.ledger.network.packet.LedgerPacketTypes
 import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
+import net.minecraft.world.level.Level
 
 data class ActionS2CPacket(val content: ActionType) : CustomPacketPayload {
     private fun write(buf: FriendlyByteBuf?) {
         buf?.writeBlockPos(content.pos)
         buf?.writeUtf(content.identifier)
-        buf?.writeResourceLocation(content.world)
-        buf?.writeResourceLocation(content.oldObjectIdentifier)
-        buf?.writeResourceLocation(content.objectIdentifier)
+        buf?.writeIdentifier(content.world ?: Level.OVERWORLD.identifier())
+        buf?.writeIdentifier(content.oldObjectIdentifier)
+        buf?.writeIdentifier(content.objectIdentifier)
         buf?.writeUtf(content.sourceProfile?.name ?: "@" + content.sourceName)
         buf?.writeLong(content.timestamp.epochSecond)
         buf?.writeBoolean(content.rolledBack)

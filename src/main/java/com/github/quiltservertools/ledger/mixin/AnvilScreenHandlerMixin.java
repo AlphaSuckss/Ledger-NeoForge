@@ -17,10 +17,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(AnvilMenu.class)
 public abstract class AnvilScreenHandlerMixin {
-    @Inject(method = "lambda$onTake$2",
+    @Inject(method = "lambda$onTake$0",
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/world/level/Level;removeBlock(Lnet/minecraft/core/BlockPos;Z)Z"))
-    private static void ledgerLogAnvilBreak(Player player, float breakChance, Level world, BlockPos pos, CallbackInfo ci) {
+    private static void ledgerLogAnvilBreak(Player player, Level world, BlockPos pos, CallbackInfo ci) {
         BlockBreakCallback.EVENT.invoker().breakBlock(
                 world,
                 pos,
@@ -30,10 +30,10 @@ public abstract class AnvilScreenHandlerMixin {
                 player);
     }
 
-    @WrapOperation(method = "lambda$onTake$2",
+    @WrapOperation(method = "lambda$onTake$0",
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
-    private static boolean ledgerLogAnvilChange(Level instance, BlockPos blockPos, BlockState newBlockState, int flags, Operation<Boolean> original, Player player, float breakChance, Level world, BlockPos pos) {
+    private static boolean ledgerLogAnvilChange(Level instance, BlockPos blockPos, BlockState newBlockState, int flags, Operation<Boolean> original, Player player, Level world, BlockPos pos) {
         BlockChangeCallback.EVENT.invoker().changeBlock(
                 world,
                 pos,
