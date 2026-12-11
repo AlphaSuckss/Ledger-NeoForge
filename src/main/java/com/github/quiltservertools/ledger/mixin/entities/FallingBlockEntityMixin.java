@@ -24,7 +24,7 @@ public abstract class FallingBlockEntityMixin {
             method = "fall",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
+                    target = "Lnet/minecraft/world/level/Level;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z"))
     private static void ledgerBlockFallInvoker(Level world, BlockPos pos, BlockState state, CallbackInfoReturnable<FallingBlockEntity> cir) {
         BlockBreakCallback.EVENT.invoker().breakBlock(world, pos, state, state.hasBlockEntity() ? world.getBlockEntity(pos) : null, Sources.GRAVITY);
     }
@@ -33,10 +33,10 @@ public abstract class FallingBlockEntityMixin {
             method = "tick",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
-    private boolean ledgerBlockLandInvoker(Level instance, BlockPos pos, BlockState state, int flags, Operation<Boolean> original) {
+                    target = "Lnet/minecraft/world/level/Level;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z"))
+    private boolean ledgerBlockLandInvoker(Level instance, BlockPos pos, BlockState state, Operation<Boolean> original) {
         FallingBlockEntity entity = (FallingBlockEntity) (Object) this;
         BlockPlaceCallback.EVENT.invoker().place(entity.level(), pos, this.blockState, null, Sources.GRAVITY);
-        return original.call(instance, pos, state, flags);
+        return original.call(instance, pos, state);
     }
 }

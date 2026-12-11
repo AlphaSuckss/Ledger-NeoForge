@@ -17,14 +17,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(SpongeBlock.class)
 public abstract class SpongeBlockMixin {
     @Inject(method = "lambda$removeWaterBreadthFirstSearch$1", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
-    private static void logWaterDrainNonSource(BlockPos actorBlockPos, Level world, BlockState spongeState, BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+            target = "Lnet/minecraft/world/level/Level;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z"))
+    private static void logWaterDrainNonSource(BlockPos actorBlockPos, Level world, BlockState spongeState, BlockPos pos, CallbackInfoReturnable<BlockPos.TraversalNodeStatus> cir) {
         BlockBreakCallback.EVENT.invoker().breakBlock(world, pos, world.getBlockState(pos), null, Sources.SPONGE);
     }
 
     @Inject(method = "lambda$removeWaterBreadthFirstSearch$1", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/block/BucketPickup;pickupBlock(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/item/ItemStack;"))
-    private static void logWaterDrainSource(BlockPos actorBlockPos, Level world, BlockState spongeState, BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+            target = "Lnet/minecraft/world/level/block/BucketPickup;pickupBlock(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/item/ItemStack;"))
+    private static void logWaterDrainSource(BlockPos actorBlockPos, Level world, BlockState spongeState, BlockPos pos, CallbackInfoReturnable<BlockPos.TraversalNodeStatus> cir) {
         BlockBreakCallback.EVENT.invoker().breakBlock(world, pos, world.getBlockState(pos), null, Sources.SPONGE);
     }
 

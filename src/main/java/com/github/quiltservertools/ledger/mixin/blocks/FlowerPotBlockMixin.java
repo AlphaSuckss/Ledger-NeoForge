@@ -16,15 +16,15 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(FlowerPotBlock.class)
 public abstract class FlowerPotBlockMixin {
-    @WrapOperation(method = "useWithoutItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
-    public boolean logFlowerPotInteractions(Level instance, BlockPos setPos, BlockState state, int flags, Operation<Boolean> original, BlockState oldState, Level world, BlockPos pos, Player player, BlockHitResult hit) {
+    @WrapOperation(method = "useWithoutItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z"))
+    public boolean logFlowerPotInteractions(Level instance, BlockPos setPos, BlockState state, Operation<Boolean> original, BlockState oldState, Level world, BlockPos pos, Player player, BlockHitResult hit) {
         BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, oldState, state, null, null, player);
-        return original.call(instance, setPos, state, flags);
+        return original.call(instance, setPos, state);
     }
 
-    @WrapOperation(method = "useItemOn", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
-    public boolean logFlowerPotPlanting(Level instance, BlockPos setPos, BlockState state, int flags, Operation<Boolean> original, ItemStack stack, BlockState oldState, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    @WrapOperation(method = "useItemOn", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z"))
+    public boolean logFlowerPotPlanting(Level instance, BlockPos setPos, BlockState state, Operation<Boolean> original, ItemStack stack, BlockState oldState, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, world.getBlockState(pos), state, null, null, player);
-        return original.call(instance, setPos, state, flags);
+        return original.call(instance, setPos, state);
     }
 }

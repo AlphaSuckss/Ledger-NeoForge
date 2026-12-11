@@ -7,12 +7,14 @@ import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.chat.MutableComponent
 import net.minecraft.world.Container
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.ItemStackTemplate
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.ChestBlock
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.entity.LecternBlockEntity
 import net.minecraft.world.level.block.entity.SignBlockEntity
 import net.minecraft.world.level.block.entity.SignText
+import net.minecraft.world.level.block.entity.SignTextSlot
 
 private const val PREVIEW_LENGTH = 120
 
@@ -73,8 +75,8 @@ object BlockContents {
 
     private fun describeSign(sign: SignBlockEntity): List<Component> {
         val lines = mutableListOf<Component>()
-        signLine("text.ledger.inspect.contents.sign_front", sign.frontText)?.let { lines.add(it) }
-        signLine("text.ledger.inspect.contents.sign_back", sign.backText)?.let { lines.add(it) }
+        signLine("text.ledger.inspect.contents.sign_front", sign.getText(SignTextSlot.FRONT))?.let { lines.add(it) }
+        signLine("text.ledger.inspect.contents.sign_back", sign.getText(SignTextSlot.BACK))?.let { lines.add(it) }
         if (lines.isEmpty()) {
             lines.add("text.ledger.inspect.contents.sign_blank".translate().setStyle(TextColorPallet.light))
         }
@@ -128,7 +130,7 @@ object BlockContents {
         "${stack.count}x ".literal().setStyle(TextColorPallet.light)
             .append(
                 stack.hoverName.copy().setStyle(TextColorPallet.secondaryVariant).withStyle {
-                    it.withHoverEvent(HoverEvent(HoverEvent.Action.SHOW_ITEM, HoverEvent.ItemStackInfo(stack)))
+                    it.withHoverEvent(HoverEvent.ShowItem(ItemStackTemplate(stack.item, stack.componentsPatch)))
                 }
             )
 }

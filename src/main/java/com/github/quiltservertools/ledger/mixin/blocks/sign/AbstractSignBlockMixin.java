@@ -7,11 +7,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SignApplicator;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SignBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -23,14 +25,15 @@ public class AbstractSignBlockMixin {
             method = "useItemOn",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/item/SignApplicator;tryApplyToSign(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/entity/SignBlockEntity;ZLnet/minecraft/world/entity/player/Player;)Z"
+                    target = "Lnet/minecraft/world/item/SignApplicator;tryApplyToSign(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/entity/SignBlockEntity;Lnet/minecraft/world/level/block/entity/SignTextSlot;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;)Z"
             )
     )
     private boolean logSignItemInteraction(
             SignApplicator instance,
             Level world,
             SignBlockEntity signBlockEntity,
-            boolean front,
+            SignTextSlot slot,
+            ItemStack itemStack,
             Player player,
             Operation<Boolean> original
     ) {
@@ -38,9 +41,9 @@ public class AbstractSignBlockMixin {
         BlockPos pos = signBlockEntity.getBlockPos();
         RegistryAccess registryManager = world.registryAccess();
 
-        @Nullable BlockEntity oldSignEntity = BlockEntity.loadStatic(pos, state, signBlockEntity.saveWithId(registryManager), registryManager);
+        @Nullable BlockEntity oldSignEntity = BlockEntity.loadStatic(pos, state, signBlockEntity.saveWithFullMetadata(registryManager), registryManager);
 
-        boolean result = original.call(instance, world, signBlockEntity, front, player);
+        boolean result = original.call(instance, world, signBlockEntity, slot, itemStack, player);
         if (result && oldSignEntity != null) {
             BlockChangeCallback.EVENT.invoker()
                     .changeBlock(

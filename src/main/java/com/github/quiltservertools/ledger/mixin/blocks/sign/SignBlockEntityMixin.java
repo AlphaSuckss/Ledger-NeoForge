@@ -10,6 +10,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
+import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -24,13 +25,13 @@ public abstract class SignBlockEntityMixin {
             method = "updateSignText",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/level/block/entity/SignBlockEntity;updateText(Ljava/util/function/UnaryOperator;Z)Z"
+                    target = "Lnet/minecraft/world/level/block/entity/SignBlockEntity;updateText(Ljava/util/function/UnaryOperator;Lnet/minecraft/world/level/block/entity/SignTextSlot;)Z"
             )
     )
     private boolean logSignTextChange(
             SignBlockEntity instance,
             UnaryOperator<SignText> textChanger,
-            boolean front,
+            SignTextSlot slot,
             Operation<Boolean> original
     ) {
         Level world = instance.getLevel();
@@ -38,9 +39,9 @@ public abstract class SignBlockEntityMixin {
         BlockPos pos = instance.getBlockPos();
         BlockState state = instance.getBlockState();
 
-        @Nullable BlockEntity oldSignEntity = BlockEntity.loadStatic(pos, state, instance.saveWithId(registryManager), registryManager);
+        @Nullable BlockEntity oldSignEntity = BlockEntity.loadStatic(pos, state, instance.saveWithFullMetadata(registryManager), registryManager);
 
-        boolean result = original.call(instance, textChanger, front);
+        boolean result = original.call(instance, textChanger, slot);
         if (result && oldSignEntity != null) {
             assert world != null : "World cannot be null, this is already in the target method";
 

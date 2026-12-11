@@ -21,12 +21,12 @@ public abstract class LavaFluidMixin {
             method = "spreadTo",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/level/LevelAccessor;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z",
+                    target = "Lnet/minecraft/world/level/LevelAccessor;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z",
                     shift = At.Shift.AFTER
             )
     )
     private void ledgerLogLavaSolidify(LevelAccessor level, BlockPos pos, BlockState blockState, Direction direction, FluidState fluidState, CallbackInfo ci) {
-        if (!(level instanceof Level world) || world.isClientSide || !LoggingContext.fluidSolidify()) return;
+        if (!(level instanceof Level world) || world.isClientSide() || !LoggingContext.fluidSolidify()) return;
         BlockPlaceCallback.EVENT.invoker().place(world, pos.immutable(), world.getBlockState(pos), null, Sources.FLUID);
     }
 }
