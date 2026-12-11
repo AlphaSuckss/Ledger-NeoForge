@@ -389,7 +389,7 @@ object DatabaseManager {
 
     private fun identifier(text: String): ResourceLocation {
         identifiers[text]?.let { return it }
-        val parsed = ResourceLocation.parse(text)
+        val parsed = ResourceLocation(text)
         if (identifiers.size < MAX_CACHED_IDENTIFIERS) identifiers[text] = parsed
         return parsed
     }

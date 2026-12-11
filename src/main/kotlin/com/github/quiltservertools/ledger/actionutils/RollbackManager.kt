@@ -5,7 +5,6 @@ import com.github.quiltservertools.ledger.actions.ActionType
 import com.github.quiltservertools.ledger.actions.ItemChangeActionType
 import com.github.quiltservertools.ledger.actions.MobActionType
 import com.github.quiltservertools.ledger.actions.PlayerDeathActionType
-import com.github.quiltservertools.ledger.compat.create.ContraptionMoveActionType
 import com.github.quiltservertools.ledger.config.RollbackSpec
 import com.github.quiltservertools.ledger.database.DatabaseManager
 import com.github.quiltservertools.ledger.logInfo
@@ -31,7 +30,7 @@ import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
 import net.neoforged.neoforge.common.NeoForge
 import net.neoforged.neoforge.event.server.ServerStoppingEvent
-import net.neoforged.neoforge.event.tick.ServerTickEvent
+import net.neoforged.neoforge.event.TickEvent
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
@@ -97,7 +96,7 @@ object RollbackManager {
     private var costActions = 0L
 
     fun register() {
-        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post::class.java) { tick(it.server) }
+        NeoForge.EVENT_BUS.addListener(TickEvent.ServerTickEvent::class.java) { if (it.phase == TickEvent.Phase.END) tick(it.server) }
         NeoForge.EVENT_BUS.addListener(ServerStoppingEvent::class.java) { stop() }
         Ledger.launch {
             for (job in saves) {
@@ -139,7 +138,6 @@ object RollbackManager {
 
     fun canApply(action: ActionType): Boolean = when {
         action is PlayerDeathActionType -> false
-        action is ContraptionMoveActionType -> false
         action is ItemChangeActionType && action.sourceName == Sources.DISPENSER -> false
         else -> true
     }

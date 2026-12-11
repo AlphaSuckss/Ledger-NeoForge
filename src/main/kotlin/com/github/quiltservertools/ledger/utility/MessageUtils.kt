@@ -26,7 +26,7 @@ object MessageUtils {
         if (source.hasPlayer() && source.playerOrException.hasNetworking()) {
             val player = source.playerOrException
             DatabaseManager.forEachSearchChunk(results.searchParams, results.page, results.pages) { actions ->
-                actions.forEach { PacketDistributor.sendToPlayer(player, ActionS2CPacket(it)) }
+                actions.forEach { PacketDistributor.PLAYER.with(player).send(ActionS2CPacket(it)) }
             }
             return
         }

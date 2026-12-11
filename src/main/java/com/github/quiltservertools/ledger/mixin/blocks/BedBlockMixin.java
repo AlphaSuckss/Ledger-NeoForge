@@ -37,7 +37,7 @@ public abstract class BedBlockMixin {
         BlockBreakCallback.EVENT.invoker().breakBlock(world, blockPos, blockState, oldBlockEntity, player);
     }
 
-    @WrapOperation(method = "useWithoutItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;removeBlock(Lnet/minecraft/core/BlockPos;Z)Z"))
+    @WrapOperation(method = "use", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;removeBlock(Lnet/minecraft/core/BlockPos;Z)Z"))
     private boolean logBedExplosion(Level world, BlockPos removedPos, boolean isMoving, Operation<Boolean> original, BlockState useState, Level useWorld, BlockPos usePos, Player player) {
         BlockState removedState = world.getBlockState(removedPos);
         BlockEntity removedBlockEntity = BlockContents.snapshot(world, world.getBlockEntity(removedPos));

@@ -30,7 +30,7 @@ open class BlockChangeActionType : AbstractActionType() {
         val data = extraData
         if (!data.isNullOrEmpty()) {
             world.getBlockEntity(pos)?.let {
-                it.loadWithComponents(TagParser.parseTag(data), server.registryAccess())
+                it.load(TagParser.parseTag(data))
                 world.chunkSource.blockChanged(pos)
             }
         }

@@ -24,7 +24,7 @@ class EntityTameActionType : AbstractActionType(), MobActionType {
             is TamableAnimal -> {
                 entity.setOrderedToSit(false)
                 entity.setInSittingPose(false)
-                entity.setTame(false, true)
+                entity.setTame(false)
                 entity.setOwnerUUID(null)
             }
             is AbstractHorse -> {
@@ -40,7 +40,7 @@ class EntityTameActionType : AbstractActionType(), MobActionType {
         val owner = sourceProfile?.id ?: return false
         when (val entity = findEntity(server)) {
             is TamableAnimal -> {
-                entity.setTame(true, true)
+                entity.setTame(true)
                 entity.setOwnerUUID(owner)
             }
             is AbstractHorse -> {

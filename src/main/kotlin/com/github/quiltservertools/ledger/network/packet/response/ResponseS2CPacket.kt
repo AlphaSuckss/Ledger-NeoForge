@@ -2,27 +2,25 @@ package com.github.quiltservertools.ledger.network.packet.response
 
 import com.github.quiltservertools.ledger.network.packet.LedgerPacketTypes
 import net.minecraft.network.FriendlyByteBuf
-import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
+import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerPlayer
 import net.neoforged.neoforge.network.PacketDistributor
 
 data class ResponseS2CPacket(val content: ResponseContent) : CustomPacketPayload {
-    fun write(buf: FriendlyByteBuf?) {
-        buf?.writeResourceLocation(content.type)
-        buf?.writeInt(content.response)
+    override fun write(buf: FriendlyByteBuf) {
+        buf.writeResourceLocation(content.type)
+        buf.writeInt(content.response)
     }
 
-    override fun type() = ID
+    override fun id() = ID
 
     companion object {
-        val ID: CustomPacketPayload.Type<ResponseS2CPacket> = CustomPacketPayload.Type(LedgerPacketTypes.RESPONSE.id)
-        val CODEC: StreamCodec<FriendlyByteBuf, ResponseS2CPacket> = CustomPacketPayload.codec(
-            ResponseS2CPacket::write
-        ) { _: FriendlyByteBuf? -> TODO() }
+        val ID: ResourceLocation = LedgerPacketTypes.RESPONSE.id
+        val READER = FriendlyByteBuf.Reader<ResponseS2CPacket> { TODO() }
 
         fun sendResponse(content: ResponseContent, player: ServerPlayer) {
-            PacketDistributor.sendToPlayer(player, ResponseS2CPacket(content))
+            PacketDistributor.PLAYER.with(player).send(ResponseS2CPacket(content))
         }
     }
 }

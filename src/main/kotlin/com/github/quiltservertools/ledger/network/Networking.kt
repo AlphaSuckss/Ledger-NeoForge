@@ -1,38 +1,51 @@
 package com.github.quiltservertools.ledger.network
 
+import com.github.quiltservertools.ledger.Ledger
 import com.github.quiltservertools.ledger.config.NetworkingSpec
 import com.github.quiltservertools.ledger.config.config
 import com.github.quiltservertools.ledger.network.packet.action.ActionS2CPacket
 import com.github.quiltservertools.ledger.network.packet.handshake.HandshakeChannel
+import com.github.quiltservertools.ledger.network.packet.receiver.HandshakeC2SPacket
 import com.github.quiltservertools.ledger.network.packet.receiver.InspectC2SPacket
 import com.github.quiltservertools.ledger.network.packet.receiver.PurgeC2SPacket
 import com.github.quiltservertools.ledger.network.packet.receiver.RollbackC2SPacket
 import com.github.quiltservertools.ledger.network.packet.receiver.SearchC2SPacket
 import com.github.quiltservertools.ledger.network.packet.response.ResponseS2CPacket
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.server.level.ServerPlayer
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlerEvent
+import net.neoforged.neoforge.network.handling.IPlayPayloadHandler
+import net.neoforged.neoforge.network.registration.IDirectionAwarePayloadHandlerBuilder
+import java.util.function.Consumer
 
 object Networking {
     private var networkedPlayers = mutableSetOf<ServerPlayer>()
     const val PROTOCOL_VERSION = 3
 
-    internal fun registerPayloads(event: RegisterPayloadHandlersEvent) {
-        val registrar = event.registrar(PROTOCOL_VERSION.toString()).optional()
+    private fun <T : CustomPacketPayload> toClient(builder: IDirectionAwarePayloadHandlerBuilder<T, IPlayPayloadHandler<T>>) {
+        builder.client { _, _ -> }
+    }
 
-        registrar.playToClient(ActionS2CPacket.ID, ActionS2CPacket.CODEC) { _, _ -> }
-        registrar.playToClient(ResponseS2CPacket.ID, ResponseS2CPacket.CODEC) { _, _ -> }
+    private fun <T : CustomPacketPayload> toServer(handler: IPlayPayloadHandler<T>) =
+        Consumer<IDirectionAwarePayloadHandlerBuilder<T, IPlayPayloadHandler<T>>> { it.server(handler) }
+
+    internal fun registerPayloads(event: RegisterPayloadHandlerEvent) {
+        val registrar = event.registrar(Ledger.MOD_ID).versioned(PROTOCOL_VERSION.toString()).optional()
+
+        registrar.play(ActionS2CPacket.ID, ActionS2CPacket.READER, ::toClient)
+        registrar.play(ResponseS2CPacket.ID, ResponseS2CPacket.READER, ::toClient)
 
         if (config[NetworkingSpec.networking]) {
-            registrar.playBidirectional(HandshakeChannel.ID, HandshakeChannel.CODEC, HandshakeChannel)
+            registrar.play(HandshakeChannel.ID, HandshakeChannel.READER, HandshakeC2SPacket)
         } else {
-            registrar.playToClient(HandshakeChannel.ID, HandshakeChannel.CODEC) { _, _ -> }
+            registrar.play(HandshakeChannel.ID, HandshakeChannel.READER, ::toClient)
         }
 
         if (config[NetworkingSpec.networking]) {
-            registrar.playToServer(InspectC2SPacket.ID, InspectC2SPacket.CODEC, InspectC2SPacket)
-            registrar.playToServer(SearchC2SPacket.ID, SearchC2SPacket.CODEC, SearchC2SPacket)
-            registrar.playToServer(RollbackC2SPacket.ID, RollbackC2SPacket.CODEC, RollbackC2SPacket)
-            registrar.playToServer(PurgeC2SPacket.ID, PurgeC2SPacket.CODEC, PurgeC2SPacket)
+            registrar.play(InspectC2SPacket.ID, InspectC2SPacket.READER, toServer(InspectC2SPacket))
+            registrar.play(SearchC2SPacket.ID, SearchC2SPacket.READER, toServer(SearchC2SPacket))
+            registrar.play(RollbackC2SPacket.ID, RollbackC2SPacket.READER, toServer(RollbackC2SPacket))
+            registrar.play(PurgeC2SPacket.ID, PurgeC2SPacket.READER, toServer(PurgeC2SPacket))
         }
     }
 

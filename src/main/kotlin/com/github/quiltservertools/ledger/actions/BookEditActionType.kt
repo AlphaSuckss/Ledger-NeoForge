@@ -18,7 +18,7 @@ class BookEditActionType : AbstractActionType() {
     private fun stack(key: String, registries: HolderLookup.Provider): ItemStack {
         val tag = extraData?.let { runCatching { TagParser.parseTag(it) }.getOrNull() } ?: return ItemStack.EMPTY
         if (!tag.contains(key)) return ItemStack.EMPTY
-        return ItemStack.parse(registries, tag.getCompound(key)).orElse(ItemStack.EMPTY)
+        return ItemStack.of(tag.getCompound(key))
     }
 
     override fun getObjectMessage(source: CommandSourceStack): Component {

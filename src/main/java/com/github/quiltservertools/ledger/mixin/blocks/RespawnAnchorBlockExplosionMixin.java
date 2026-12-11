@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -15,11 +16,11 @@ import org.spongepowered.asm.mixin.Mixin;
 
 @Mixin(RespawnAnchorBlock.class)
 public abstract class RespawnAnchorBlockExplosionMixin {
-    @WrapMethod(method = "useWithoutItem")
-    private InteractionResult ledger$attribute(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hit, Operation<InteractionResult> original) {
+    @WrapMethod(method = "use")
+    private InteractionResult ledger$attribute(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit, Operation<InteractionResult> original) {
         ExplosionAttribution.startBlockExplosion(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath(), player);
         try {
-            return original.call(state, world, pos, player, hit);
+            return original.call(state, world, pos, player, hand, hit);
         } finally {
             ExplosionAttribution.stopBlockExplosion();
         }

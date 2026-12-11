@@ -11,20 +11,29 @@ import com.github.quiltservertools.ledger.network.packet.handshake.ModInfo
 import com.github.quiltservertools.ledger.platform.Permissions
 import com.github.quiltservertools.ledger.registry.ActionRegistry
 import net.minecraft.nbt.CompoundTag
+import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.network.chat.Component
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.server.level.ServerPlayer
 import net.neoforged.neoforge.network.PacketDistributor
-import net.neoforged.neoforge.network.handling.IPayloadContext
-import net.neoforged.neoforge.network.handling.IPayloadHandler
+import net.neoforged.neoforge.network.handling.IPlayPayloadHandler
+import net.neoforged.neoforge.network.handling.PlayPayloadContext
 import java.util.*
 
 data class HandshakeC2SPacket(val nbt: CompoundTag?) : CustomPacketPayload {
-    override fun type() = HandshakeChannel.ID
+    override fun write(buf: FriendlyByteBuf) {
+        buf.writeNbt(nbt)
+    }
 
-    companion object : IPayloadHandler<HandshakeC2SPacket> {
-        override fun handle(payload: HandshakeC2SPacket, context: IPayloadContext) {
-            val player = context.player() as ServerPlayer
+    override fun id() = HandshakeChannel.ID
+
+    companion object : IPlayPayloadHandler<HandshakeC2SPacket> {
+        override fun handle(payload: HandshakeC2SPacket, context: PlayPayloadContext) {
+            val player = context.player().orElse(null) as? ServerPlayer ?: return
+            context.workHandler().execute { handle(payload, player) }
+        }
+
+        private fun handle(payload: HandshakeC2SPacket, player: ServerPlayer) {
             if (!Permissions.check(player, "ledger.networking", CommandConsts.PERMISSION_LEVEL)) return
             val info = readInfo(payload.nbt)
             if (info.isPresent) {
@@ -42,7 +51,7 @@ data class HandshakeC2SPacket(val nbt: CompoundTag?) : CustomPacketPayload {
                             ActionRegistry.getTypes().toList()
                         )
                     )
-                    PacketDistributor.sendToPlayer(player, packet)
+                    PacketDistributor.PLAYER.with(player).send(packet)
                     player.enableNetworking()
                 } else {
                     player.displayClientMessage(

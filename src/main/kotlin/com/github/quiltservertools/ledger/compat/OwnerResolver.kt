@@ -168,7 +168,7 @@ object OwnerResolver {
             ?: TagOwners(
                 identity,
                 try {
-                    ArrayList<UUID>().also { tagOwnerIds(blockEntity.saveWithoutMetadata(level.registryAccess()), it) }
+                    ArrayList<UUID>().also { tagOwnerIds(blockEntity.saveWithoutMetadata(), it) }
                 } catch (_: Exception) {
                     emptyList()
                 },

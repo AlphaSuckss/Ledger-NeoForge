@@ -25,7 +25,7 @@ object CarryOnCompat {
     @JvmStatic
     fun snapshotBlock(level: Level, pos: BlockPos): Any? {
         if (level.isClientSide || !enabled()) return null
-        val nbt = level.getBlockEntity(pos)?.saveWithoutMetadata(level.registryAccess())?.asString
+        val nbt = level.getBlockEntity(pos)?.saveWithoutMetadata()?.asString
         return BlockSnapshot(level.getBlockState(pos), nbt)
     }
 

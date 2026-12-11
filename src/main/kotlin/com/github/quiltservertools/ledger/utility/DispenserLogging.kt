@@ -27,7 +27,7 @@ object DispenserLogging {
             var stack = container.getItem(slot)
             if (replace != null && stack === replace) stack = replacement ?: ItemStack.EMPTY
             if (stack.isEmpty) continue
-            val key = ItemData(stack.item, stack.componentsPatch)
+            val key = ItemData(stack)
             counts.merge(key, stack.count, Int::plus)
             prototypes.putIfAbsent(key, stack.copyWithCount(1))
         }

@@ -4,7 +4,6 @@ import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SignApplicator;
@@ -20,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(SignBlock.class)
 public class AbstractSignBlockMixin {
     @WrapOperation(
-            method = "useItemOn",
+            method = "use",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/world/item/SignApplicator;tryApplyToSign(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/entity/SignBlockEntity;ZLnet/minecraft/world/entity/player/Player;)Z"
@@ -36,9 +35,8 @@ public class AbstractSignBlockMixin {
     ) {
         BlockState state = signBlockEntity.getBlockState();
         BlockPos pos = signBlockEntity.getBlockPos();
-        RegistryAccess registryManager = world.registryAccess();
 
-        @Nullable BlockEntity oldSignEntity = BlockEntity.loadStatic(pos, state, signBlockEntity.saveWithId(registryManager), registryManager);
+        @Nullable BlockEntity oldSignEntity = BlockEntity.loadStatic(pos, state, signBlockEntity.saveWithId());
 
         boolean result = original.call(instance, world, signBlockEntity, front, player);
         if (result && oldSignEntity != null) {

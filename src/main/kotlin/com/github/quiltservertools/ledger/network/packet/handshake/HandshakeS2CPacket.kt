@@ -4,17 +4,17 @@ import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 
 data class HandshakeS2CPacket(val content: HandshakeContent) : CustomPacketPayload {
-    fun write(buf: FriendlyByteBuf?) {
-        buf?.writeInt(content.protocolVersion)
+    override fun write(buf: FriendlyByteBuf) {
+        buf.writeInt(content.protocolVersion)
 
-        buf?.writeUtf(content.ledgerVersion)
+        buf.writeUtf(content.ledgerVersion)
 
-        buf?.writeInt(content.actions.size)
+        buf.writeInt(content.actions.size)
 
         for (action in content.actions) {
-            buf?.writeUtf(action)
+            buf.writeUtf(action)
         }
     }
 
-    override fun type() = HandshakeChannel.ID
+    override fun id() = HandshakeChannel.ID
 }
