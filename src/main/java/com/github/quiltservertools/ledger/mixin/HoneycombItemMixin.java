@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(HoneycombItem.class)
 public abstract class HoneycombItemMixin {
-    @WrapOperation(method = "lambda$useOn$2", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
+    @WrapOperation(method = "lambda$useOn$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
     private static boolean logCopperWaxing(Level instance, BlockPos blockPos, BlockState newState, int flags, Operation<Boolean> original, UseOnContext context, BlockPos pos, Level world, BlockState state) {
         BlockState oldState = world.getBlockState(pos);
         Player player = context.getPlayer();

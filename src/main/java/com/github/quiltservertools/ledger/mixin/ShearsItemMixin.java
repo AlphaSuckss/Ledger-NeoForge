@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin;
 
 import com.github.quiltservertools.ledger.callbacks.EntityModifyCallback;
+import com.github.quiltservertools.ledger.utility.NbtUtilsKt;
 import com.github.quiltservertools.ledger.utility.Sources;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -8,8 +9,8 @@ import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.animal.Sheep;
-import net.minecraft.world.entity.animal.SnowGolem;
+import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.animal.golem.SnowGolem;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShearsItem;
@@ -24,10 +25,10 @@ import java.util.List;
 public abstract class ShearsItemMixin {
     @WrapOperation(method = "interactLivingEntity", at = @At(value = "INVOKE", target = "Lnet/neoforged/neoforge/common/IShearable;onSheared(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Ljava/util/List;"))
     private List<ItemStack> ledgerLogShear(IShearable target, Player player, ItemStack item, Level level, BlockPos pos, Operation<List<ItemStack>> original, @Local(argsOnly = true) LivingEntity entity) {
-        if (level.isClientSide || !(entity instanceof Sheep || entity instanceof SnowGolem)) {
+        if (level.isClientSide() || !(entity instanceof Sheep || entity instanceof SnowGolem)) {
             return original.call(target, player, item, level, pos);
         }
-        CompoundTag oldEntityTags = entity.saveWithoutId(new CompoundTag());
+        CompoundTag oldEntityTags = NbtUtilsKt.saveTag(entity);
         List<ItemStack> drops = original.call(target, player, item, level, pos);
         EntityModifyCallback.EVENT.invoker().modify(player.level(), entity.blockPosition(), oldEntityTags, entity, null, player, Sources.SHEAR);
         return drops;

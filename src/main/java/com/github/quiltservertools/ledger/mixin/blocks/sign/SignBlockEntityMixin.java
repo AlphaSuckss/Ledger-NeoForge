@@ -38,7 +38,7 @@ public abstract class SignBlockEntityMixin {
         BlockPos pos = instance.getBlockPos();
         BlockState state = instance.getBlockState();
 
-        @Nullable BlockEntity oldSignEntity = BlockEntity.loadStatic(pos, state, instance.saveWithId(registryManager), registryManager);
+        @Nullable BlockEntity oldSignEntity = BlockEntity.loadStatic(pos, state, instance.saveWithFullMetadata(registryManager), registryManager);
 
         boolean result = original.call(instance, textChanger, front);
         if (result && oldSignEntity != null) {

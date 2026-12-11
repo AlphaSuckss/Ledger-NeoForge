@@ -25,6 +25,6 @@ public class LecternScreenHandlerMixin {
         if (blockEntity == null) {
             return;
         }
-        ItemRemoveCallback.EVENT.invoker().remove(itemStack, blockEntity.getBlockPos(), serverPlayer.serverLevel(), Sources.PLAYER, serverPlayer);
+        ItemRemoveCallback.EVENT.invoker().remove(itemStack, blockEntity.getBlockPos(), serverPlayer.level(), Sources.PLAYER, serverPlayer);
     }
 }

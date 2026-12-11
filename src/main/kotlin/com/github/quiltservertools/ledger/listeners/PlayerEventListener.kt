@@ -45,8 +45,8 @@ fun onLeave(player: ServerPlayer) {
 }
 
 private fun onUseBlock(event: PlayerInteractEvent.RightClickBlock) {
-    val player = event.entity
     if (event.level.isClientSide) return
+    val player = event.entity as? ServerPlayer ?: return
 
     if (player.isInspecting() && event.hand == InteractionHand.MAIN_HAND) {
         val blockHitResult = event.hitVec
@@ -57,19 +57,17 @@ private fun onUseBlock(event: PlayerInteractEvent.RightClickBlock) {
 }
 
 private fun onBlockAttack(event: PlayerInteractEvent.LeftClickBlock) {
-    val player = event.entity
     val world = event.level
     if (world.isClientSide) return
     if (event.action != PlayerInteractEvent.LeftClickBlock.Action.START) return
+    val player = event.entity as? ServerPlayer ?: return
 
     if (player.isInspecting()) {
         val pos = event.pos
         player.createCommandSourceStack().inspectBlock(pos)
         event.isCanceled = true
-        if (player is ServerPlayer) {
-            player.connection.send(ClientboundBlockUpdatePacket(world, pos))
-            world.getBlockEntity(pos)?.updatePacket?.let { player.connection.send(it) }
-        }
+        player.connection.send(ClientboundBlockUpdatePacket(world, pos))
+        world.getBlockEntity(pos)?.updatePacket?.let { player.connection.send(it) }
     }
 }
 

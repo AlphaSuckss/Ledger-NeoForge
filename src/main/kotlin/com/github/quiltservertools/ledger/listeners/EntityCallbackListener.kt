@@ -40,7 +40,7 @@ private fun onKill(
 ) {
     if (entity is Player) return
 
-    val owner = (entity as? OwnableEntity)?.ownerUUID
+    val owner = (entity as? OwnableEntity)?.ownerReference?.uuid
     val action = if (owner != null && LedgerSettings.flag(ActionsSpec.trackPetDeaths)) {
         ActionFactory.entityLostAction(world, pos, entity, source, owner)
     } else if (LedgerSettings.flag(ActionsSpec.trackMobKills)) {
@@ -50,6 +50,11 @@ private fun onKill(
     }
     if (entity is LivingEntity && DeathDrops.hold(entity, action)) return
     ActionQueueService.addToQueue(action)
+}
+
+fun onEntityRemoved(world: Level, pos: BlockPos, entity: Entity, source: String) {
+    if (!LedgerSettings.flag(ActionsSpec.trackMobKills)) return
+    ActionQueueService.addToQueue(ActionFactory.entityKillAction(world, pos, entity, source))
 }
 
 private fun onSpawn(world: Level, entity: Entity, player: Player?, source: String) {

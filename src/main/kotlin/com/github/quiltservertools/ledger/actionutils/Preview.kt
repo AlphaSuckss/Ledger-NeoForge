@@ -28,12 +28,11 @@ class Preview(
     val modifiedItems = mutableMapOf<BlockPos, MutableList<Pair<ItemStack, Boolean>>>()
 
     init {
-        player.displayClientMessage(
+        player.sendSystemMessage(
             Component.translatable(
                 "text.ledger.preview.start",
                 actions.size
-            ).setStyle(TextColorPallet.primary),
-            false
+            ).setStyle(TextColorPallet.primary)
         )
 
         for (action in actions) {

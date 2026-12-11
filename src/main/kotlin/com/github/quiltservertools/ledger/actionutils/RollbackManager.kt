@@ -5,7 +5,6 @@ import com.github.quiltservertools.ledger.actions.ActionType
 import com.github.quiltservertools.ledger.actions.ItemChangeActionType
 import com.github.quiltservertools.ledger.actions.MobActionType
 import com.github.quiltservertools.ledger.actions.PlayerDeathActionType
-import com.github.quiltservertools.ledger.compat.create.ContraptionMoveActionType
 import com.github.quiltservertools.ledger.config.RollbackSpec
 import com.github.quiltservertools.ledger.database.DatabaseManager
 import com.github.quiltservertools.ledger.logInfo
@@ -135,11 +134,13 @@ object RollbackManager {
         }
     }
 
+    @JvmStatic
+    fun isBusy() = running.isNotEmpty()
+
     fun isMob(action: ActionType) = action is MobActionType
 
     fun canApply(action: ActionType): Boolean = when {
         action is PlayerDeathActionType -> false
-        action is ContraptionMoveActionType -> false
         action is ItemChangeActionType && action.sourceName == Sources.DISPENSER -> false
         else -> true
     }
@@ -573,7 +574,7 @@ object RollbackManager {
         val line = progressLine(task)
         val player = (task.source.entity as? ServerPlayer)?.let { server.playerList.getPlayer(it.uuid) }
         if (player != null && Ledger.config[RollbackSpec.progressDisplay].equals("actionbar", true)) {
-            player.displayClientMessage(line, true)
+            player.sendOverlayMessage(line)
         } else {
             ownerSource(server, task.source)?.sendSuccess({ line }, false)
         }
@@ -653,11 +654,9 @@ object RollbackManager {
     private fun undoButton(): Component = Component.translatable("text.ledger.rollback.button.undo")
         .setStyle(
             TextColorPallet.secondaryVariant.withBold(true)
-                .withClickEvent(ClickEvent(ClickEvent.Action.RUN_COMMAND, "/lg rollback undo"))
+                .withClickEvent(ClickEvent.RunCommand("/lg rollback undo"))
                 .withHoverEvent(
-                    HoverEvent(
-                        HoverEvent.Action.SHOW_TEXT,
-                        Component.translatable("text.ledger.rollback.button.undo.hover")
+                    HoverEvent.ShowText(Component.translatable("text.ledger.rollback.button.undo.hover")
                     )
                 )
         )

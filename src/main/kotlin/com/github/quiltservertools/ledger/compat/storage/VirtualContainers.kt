@@ -8,9 +8,10 @@ import com.github.quiltservertools.ledger.config.LedgerSettings
 import com.github.quiltservertools.ledger.database.ActionQueueService
 import com.github.quiltservertools.ledger.utility.ItemData
 import com.github.quiltservertools.ledger.utility.Sources
+import com.github.quiltservertools.ledger.utility.saveTag
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.player.Inventory
@@ -28,7 +29,7 @@ object VirtualContainers {
         val menu: AbstractContainerMenu,
         val level: ServerLevel,
         val pos: BlockPos?,
-        val container: ResourceLocation
+        val container: Identifier
     ) {
         val changes = HashMap<ItemData, Int>()
         var beforeClick: Map<ItemData, Int>? = null
@@ -60,7 +61,7 @@ object VirtualContainers {
         }
     }
 
-    private fun modOf(id: ResourceLocation?) = id?.namespace?.takeIf { it in LedgerSettings.virtualContainerMods }
+    private fun modOf(id: Identifier?) = id?.namespace?.takeIf { it in LedgerSettings.virtualContainerMods }
 
     private fun open(player: ServerPlayer, menu: AbstractContainerMenu) {
         if (!LedgerSettings.flag(CompatSpec.virtualContainers)) return
@@ -70,7 +71,7 @@ object VirtualContainers {
             null
         }
         modOf(menuId) ?: return
-        val level = player.serverLevel()
+        val level = player.level()
 
         val pos = menuBlockPos(menu) ?: lastClicked[player.uuid]?.let { (clicked, time) ->
             val blockId = BuiltInRegistries.BLOCK.getKey(level.getBlockState(clicked).block)
@@ -140,12 +141,12 @@ object VirtualContainers {
         }
         val action = if (insert) VirtualItemInsertActionType() else VirtualItemRemoveActionType()
         action.pos = player.blockPosition()
-        action.world = session.level.dimension().location()
+        action.world = session.level.dimension().identifier()
         action.objectIdentifier = BuiltInRegistries.ITEM.getKey(stack.item)
         action.oldObjectIdentifier = session.container
         action.sourceName = Sources.PLAYER
         action.sourceProfile = player.gameProfile
-        action.extraData = stack.save(session.level.registryAccess()).asString
+        action.extraData = stack.saveTag(session.level.registryAccess()).toString()
         return action
     }
 
