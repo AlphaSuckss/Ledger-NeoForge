@@ -3,6 +3,8 @@ package com.github.quiltservertools.ledger.mixin.blocks;
 import com.github.quiltservertools.ledger.callbacks.BlockBreakCallback;
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
 import com.github.quiltservertools.ledger.utility.Sources;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SpongeBlock;
@@ -10,13 +12,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(SpongeBlock.class)
 public abstract class SpongeBlockMixin {
-    private BlockState oldBlockState;
-
     @Inject(method = "lambda$removeWaterBreadthFirstSearch$1", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
     private static void logWaterDrainNonSource(BlockPos actorBlockPos, Level world, BlockState spongeState, BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
@@ -29,17 +28,15 @@ public abstract class SpongeBlockMixin {
         BlockBreakCallback.EVENT.invoker().breakBlock(world, pos, world.getBlockState(pos), null, Sources.SPONGE);
     }
 
-    @Inject(method = "tryAbsorbWater", at = @At(value = "INVOKE",
+    @WrapOperation(method = "tryAbsorbWater", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
-    public void ledgerStoreState(Level world, BlockPos pos, CallbackInfo ci) {
-        oldBlockState = world.getBlockState(pos);
-    }
-
-    @Inject(method = "tryAbsorbWater", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
-    public void ledgerLogSpongeToWetSponge(Level world, BlockPos pos, CallbackInfo ci) {
+    private boolean ledgerLogSpongeToWetSponge(Level world, BlockPos pos, BlockState state, int flags, Operation<Boolean> original) {
+        BlockState oldBlockState = world.getBlockState(pos);
+        boolean changed = original.call(world, pos, state, flags);
         BlockState newBlockState = world.getBlockState(pos);
-        if (oldBlockState == newBlockState) {return;}
-        BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, oldBlockState, newBlockState, null, null, Sources.WET);
+        if (changed && oldBlockState != newBlockState) {
+            BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, oldBlockState, newBlockState, null, null, Sources.WET);
+        }
+        return changed;
     }
 }

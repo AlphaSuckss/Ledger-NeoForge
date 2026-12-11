@@ -1,8 +1,7 @@
 package com.github.quiltservertools.ledger.actions
 
 import com.github.quiltservertools.ledger.actionutils.Preview
-import com.github.quiltservertools.ledger.config.ActionsSpec
-import com.github.quiltservertools.ledger.config.config
+import com.github.quiltservertools.ledger.config.LedgerSettings
 import com.mojang.authlib.GameProfile
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.core.BlockPos
@@ -37,10 +36,9 @@ interface ActionType {
     @ExperimentalTime
     fun getMessage(source: CommandSourceStack): Component
 
-    fun isBlacklisted() = config[ActionsSpec.typeBlacklist].contains(identifier) ||
-            config[ActionsSpec.objectBlacklist].contains(objectIdentifier) ||
-            config[ActionsSpec.objectBlacklist].contains(oldObjectIdentifier) ||
-            config[ActionsSpec.sourceBlacklist].contains(sourceName) ||
-            config[ActionsSpec.sourceBlacklist].contains("@${sourceProfile?.name}") ||
-            config[ActionsSpec.worldBlacklist].contains(world)
+    fun isBlacklisted(): Boolean {
+        val sources = LedgerSettings.sourceBlacklist
+        return LedgerSettings.isBlacklisted(identifier, objectIdentifier, oldObjectIdentifier, sourceName, world) ||
+            sources.isNotEmpty() && sources.contains("@${sourceProfile?.name}")
+    }
 }

@@ -6,9 +6,9 @@ import com.github.quiltservertools.ledger.database.DatabaseManager
 import com.github.quiltservertools.ledger.utility.Context
 import com.github.quiltservertools.ledger.utility.LiteralNode
 import com.github.quiltservertools.ledger.utility.MessageUtils
+import com.github.quiltservertools.ledger.utility.QueryJobs
 import com.github.quiltservertools.ledger.utility.TextColorPallet
 import com.mojang.brigadier.arguments.IntegerArgumentType
-import kotlinx.coroutines.launch
 import net.minecraft.commands.Commands.argument
 import net.minecraft.commands.Commands.literal
 import net.minecraft.network.chat.Component
@@ -27,7 +27,7 @@ object PageCommand : BuildableCommand {
 
         val params = Ledger.searchCache[source.textName]
         if (params != null) {
-            Ledger.launch {
+            QueryJobs.launch(source) {
                 MessageUtils.warnBusy(source)
                 val results = DatabaseManager.searchActions(params, page)
 

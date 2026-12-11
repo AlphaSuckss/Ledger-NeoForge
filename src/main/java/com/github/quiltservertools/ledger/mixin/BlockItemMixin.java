@@ -1,6 +1,8 @@
 package com.github.quiltservertools.ledger.mixin;
 
 import com.github.quiltservertools.ledger.callbacks.BlockPlaceCallback;
+import com.github.quiltservertools.ledger.utility.LoggingContext;
+import com.github.quiltservertools.ledger.utility.MultiBlockLogging;
 import com.github.quiltservertools.ledger.utility.Sources;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
@@ -9,6 +11,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -29,13 +32,16 @@ public abstract class BlockItemMixin extends Item {
         Level world = context.getLevel();
         BlockPos pos = context.getClickedPos();
         Player player = context.getPlayer();
+        BlockState state = world.getBlockState(pos);
+        String source = player == null ? LoggingContext.automatedSource() : Sources.PLAYER;
         BlockPlaceCallback.EVENT.invoker().place(
                 world,
                 pos,
-                world.getBlockState(pos),
+                state,
                 world.getBlockEntity(pos),
-                player == null ? Sources.REDSTONE : Sources.PLAYER,
+                source,
                 player
         );
+        MultiBlockLogging.logPlacedPart(world, pos, state, source, player);
     }
 }

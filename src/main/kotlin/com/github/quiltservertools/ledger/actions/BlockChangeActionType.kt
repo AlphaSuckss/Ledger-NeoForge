@@ -15,7 +15,9 @@ import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.MinecraftServer
+import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.world.Clearable
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.state.BlockState
 
@@ -23,12 +25,24 @@ open class BlockChangeActionType : AbstractActionType() {
     override val identifier = "block-change"
 
     override fun rollback(server: MinecraftServer): Boolean {
-        val world = server.getWorld(world)
-        world?.setBlockAndUpdate(pos, oldBlockState())
-        world?.getBlockEntity(pos)?.loadWithComponents(TagParser.parseTag(extraData), server.registryAccess())
-        world?.chunkSource?.blockChanged(pos)
+        val world = server.getWorld(world) ?: return false
+        replaceBlock(world, oldBlockState())
+        val data = extraData
+        if (!data.isNullOrEmpty()) {
+            world.getBlockEntity(pos)?.let {
+                it.loadWithComponents(TagParser.parseTag(data), server.registryAccess())
+                world.chunkSource.blockChanged(pos)
+            }
+        }
 
         return true
+    }
+
+    protected fun replaceBlock(world: ServerLevel, state: BlockState) {
+        if (!world.getBlockState(pos).`is`(state.block)) {
+            Clearable.tryClear(world.getBlockEntity(pos))
+        }
+        world.setBlockAndUpdate(pos, state)
     }
 
     override fun previewRollback(preview: Preview, player: ServerPlayer) {
@@ -39,9 +53,8 @@ open class BlockChangeActionType : AbstractActionType() {
     }
 
     override fun restore(server: MinecraftServer): Boolean {
-        val world = server.getWorld(world)
-
-        world?.setBlockAndUpdate(pos, newBlockState())
+        val world = server.getWorld(world) ?: return false
+        replaceBlock(world, newBlockState())
 
         return true
     }
@@ -95,22 +108,12 @@ open class BlockChangeActionType : AbstractActionType() {
 
     fun oldBlockState() = checkForBlockState(
         oldObjectIdentifier,
-        oldObjectState?.let {
-        NbtUtils.blockStateFromProperties(
-            TagParser.parseTag(it),
-            oldObjectIdentifier
-        )
-    }
+        oldObjectState?.let { NbtUtils.parseBlockState(it, oldObjectIdentifier) }
     )
 
     fun newBlockState() = checkForBlockState(
         objectIdentifier,
-        objectState?.let {
-        NbtUtils.blockStateFromProperties(
-            TagParser.parseTag(it),
-            objectIdentifier
-        )
-    }
+        objectState?.let { NbtUtils.parseBlockState(it, objectIdentifier) }
     )
 
     private fun checkForBlockState(identifier: ResourceLocation, checkState: BlockState?): BlockState {

@@ -33,6 +33,12 @@ object ActionRegistry {
         registerActionType { ItemDropActionType() }
         registerActionType { EntityKillActionType() }
         registerActionType { EntityChangeActionType() }
+        registerActionType { PlayerDeathActionType() }
+        registerActionType { EntitySpawnActionType() }
+        registerActionType { EntityTameActionType() }
+        registerActionType { EntityLostActionType() }
+        registerActionType { SignEditActionType() }
+        registerActionType { BookEditActionType() }
     }
 
     fun getType(id: String) = actionTypes[id]

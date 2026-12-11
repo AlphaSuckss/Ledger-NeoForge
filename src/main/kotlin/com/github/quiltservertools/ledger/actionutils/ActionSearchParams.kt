@@ -1,11 +1,12 @@
 package com.github.quiltservertools.ledger.actionutils
 
 import com.github.quiltservertools.ledger.Ledger
-import com.github.quiltservertools.ledger.config.SearchSpec
+import com.github.quiltservertools.ledger.config.maxSearchRadius
 import com.github.quiltservertools.ledger.utility.Negatable
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
+import net.minecraft.world.level.ChunkPos
 import net.minecraft.world.level.levelgen.structure.BoundingBox
 import java.time.Instant
 import java.util.*
@@ -32,16 +33,20 @@ data class ActionSearchParams(
         builder.sourceNames,
         builder.sourcePlayerIds,
         builder.worlds
-    )
+    ) {
+        claimChunks = builder.claimChunks
+    }
+
+    var claimChunks: MutableMap<ResourceLocation, MutableSet<ChunkPos>>? = null
 
     fun ensureSpecific() {
-        if (bounds == null) {
+        if (bounds == null && claimChunks == null) {
             throw SimpleCommandExceptionType(Component.translatable("error.ledger.unspecific.range")).create()
         }
-        val range = (max(bounds.xSpan, max(bounds.ySpan, bounds.zSpan)) + 1) / 2
-        if (range > Ledger.config[SearchSpec.maxRange]) {
+        val range = bounds?.let { (max(it.xSpan, max(it.ySpan, it.zSpan)) + 1) / 2 } ?: 0
+        if (range > Ledger.config.maxSearchRadius()) {
             throw SimpleCommandExceptionType(
-                Component.translatable("error.ledger.unspecific.range_to_big", Ledger.config[SearchSpec.maxRange])
+                Component.translatable("error.ledger.unspecific.range_to_big", Ledger.config.maxSearchRadius())
             ).create()
         }
         if (sourceNames == null && sourcePlayerIds == null && after == null && before == null) {
@@ -63,6 +68,7 @@ data class ActionSearchParams(
         var sourceNames: MutableSet<Negatable<String>>? = null
         var sourcePlayerIds: MutableSet<Negatable<UUID>>? = null
         var worlds: MutableSet<Negatable<ResourceLocation>>? = null
+        var claimChunks: MutableMap<ResourceLocation, MutableSet<ChunkPos>>? = null
 
         fun build() = ActionSearchParams(this)
     }

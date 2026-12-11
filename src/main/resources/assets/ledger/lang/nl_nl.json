@@ -1,7 +1,7 @@
 {
   "text.ledger.header.search.pos": "--- Zoeken in logboeken op %s ---",
   "text.ledger.header.search": "------ Logboeken doorzoeken ------",
-  "text.ledger.header.status": "------ Ledger ------",
+  "text.ledger.header.status": "------ Neo-Ledger ------",
 
   "text.ledger.footer.search": "------- %s [Pagina %s van %s] %s -------",
   "text.ledger.footer.page_forward": ">>",
@@ -13,7 +13,6 @@
   "text.ledger.status.queue.busy": "Bezig",
   "text.ledger.status.queue.empty": "Leeg",
   "text.ledger.status.version": "Versie: %s",
-  "text.ledger.status.discord": "Klik om lid te worden van de Ledger Discord server",
 
   "text.ledger.preview.start": "Voorbeeld start",
 

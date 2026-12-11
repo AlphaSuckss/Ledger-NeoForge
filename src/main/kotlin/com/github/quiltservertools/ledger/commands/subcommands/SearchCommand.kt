@@ -7,11 +7,11 @@ import com.github.quiltservertools.ledger.commands.CommandConsts
 import com.github.quiltservertools.ledger.commands.arguments.SearchParamArgument
 import com.github.quiltservertools.ledger.database.DatabaseManager
 import com.github.quiltservertools.ledger.platform.Permissions
-import com.github.quiltservertools.ledger.utility.Context
 import com.github.quiltservertools.ledger.utility.LiteralNode
 import com.github.quiltservertools.ledger.utility.MessageUtils
+import com.github.quiltservertools.ledger.utility.QueryJobs
 import com.github.quiltservertools.ledger.utility.TextColorPallet
-import kotlinx.coroutines.launch
+import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands.literal
 import net.minecraft.network.chat.Component
 
@@ -21,15 +21,17 @@ object SearchCommand : BuildableCommand {
             .requires(Permissions.require("ledger.commands.search", CommandConsts.PERMISSION_LEVEL))
             .then(
                 SearchParamArgument.argument("params")
-                    .executes { search(it, SearchParamArgument.get(it, "params")) }
+                    .executes { search(it.source, SearchParamArgument.get(it, "params")) }
             )
             .build()
     }
 
-    private fun search(context: Context, params: ActionSearchParams): Int {
-        val source = context.source
-
-        Ledger.launch {
+    fun search(
+        source: CommandSourceStack,
+        params: ActionSearchParams,
+        header: Component = Component.translatable("text.ledger.header.search")
+    ): Int {
+        QueryJobs.launch(source) {
             Ledger.searchCache[source.textName] = params
 
             MessageUtils.warnBusy(source)
@@ -43,9 +45,7 @@ object SearchCommand : BuildableCommand {
             MessageUtils.sendSearchResults(
                 source,
                 results,
-                Component.translatable(
-                    "text.ledger.header.search"
-                ).setStyle(TextColorPallet.primary)
+                header.copy().setStyle(TextColorPallet.primary)
             )
         }
 

@@ -14,9 +14,11 @@ val config: Config = Config {
     addSpec(ActionsSpec)
     addSpec(ColorSpec)
     addSpec(NetworkingSpec)
+    addSpec(RollbackSpec)
+    addSpec(DatabaseExtensionSpec)
+    addSpec(CompatSpec)
 }
     .apply { this.mapper.addMixIn(ResourceLocation::class.java, IdentifierMixin::class.java) }
     .from.toml.inputStream(checkNotNull(DatabaseSpec::class.java.getResourceAsStream("/$CONFIG_PATH")))
     .from.toml.watchFile(FMLPaths.CONFIGDIR.get().resolve(CONFIG_PATH).toFile())
     .from.env()
-    .from.systemProperties()

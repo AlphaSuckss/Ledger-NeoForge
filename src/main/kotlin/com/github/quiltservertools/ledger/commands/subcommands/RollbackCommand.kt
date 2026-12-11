@@ -1,91 +1,81 @@
 package com.github.quiltservertools.ledger.commands.subcommands
 
-import com.github.quiltservertools.ledger.Ledger
 import com.github.quiltservertools.ledger.actionutils.ActionSearchParams
+import com.github.quiltservertools.ledger.actionutils.Preview
+import com.github.quiltservertools.ledger.actionutils.RollbackChoice
+import com.github.quiltservertools.ledger.actionutils.RollbackManager
 import com.github.quiltservertools.ledger.commands.BuildableCommand
 import com.github.quiltservertools.ledger.commands.CommandConsts
 import com.github.quiltservertools.ledger.commands.arguments.SearchParamArgument
-import com.github.quiltservertools.ledger.database.DatabaseManager
 import com.github.quiltservertools.ledger.platform.Permissions
 import com.github.quiltservertools.ledger.utility.Context
 import com.github.quiltservertools.ledger.utility.LiteralNode
-import com.github.quiltservertools.ledger.utility.MessageUtils
-import com.github.quiltservertools.ledger.utility.TextColorPallet
-import com.github.quiltservertools.ledger.utility.launchMain
-import com.github.quiltservertools.ledger.utility.literal
-import kotlinx.coroutines.launch
+import com.mojang.brigadier.arguments.StringArgumentType
 import net.minecraft.commands.Commands
-import net.minecraft.network.chat.Component
 
 object RollbackCommand : BuildableCommand {
+    private const val MOBS_FLAG = "mobs"
+
     override fun build(): LiteralNode {
         return Commands.literal("rollback")
             .requires(Permissions.require("ledger.commands.rollback", CommandConsts.PERMISSION_LEVEL))
             .then(
-                SearchParamArgument.argument("params")
-                    .executes { rollback(it, SearchParamArgument.get(it, "params")) }
+                Commands.literal("status")
+                    .requires(Permissions.require("ledger.commands.rollback.status", CommandConsts.PERMISSION_LEVEL))
+                    .executes { RollbackManager.status(it.source) }
+            )
+            .then(
+                Commands.literal("cancel")
+                    .requires(Permissions.require("ledger.commands.rollback.cancel", CommandConsts.PERMISSION_LEVEL))
+                    .executes { RollbackManager.cancel(it.source) }
+            )
+            .then(
+                Commands.literal("undo")
+                    .requires(Permissions.require("ledger.commands.rollback.undo", CommandConsts.PERMISSION_LEVEL))
+                    .executes { RollbackManager.undo(it.source) }
+            )
+            .then(
+                Commands.literal("confirm")
+                    .executes { RollbackManager.confirm(it.source, RollbackChoice.CONFIRM) }
+                    .then(
+                        Commands.literal("blocks")
+                            .executes { RollbackManager.confirm(it.source, RollbackChoice.BLOCKS) }
+                    )
+                    .then(
+                        Commands.literal("mobs")
+                            .executes { RollbackManager.confirm(it.source, RollbackChoice.MOBS) }
+                    )
+                    .then(
+                        Commands.literal("onlymobs")
+                            .executes { RollbackManager.confirm(it.source, RollbackChoice.ONLY_MOBS) }
+                    )
+            )
+            .then(
+                Commands.literal("discard")
+                    .executes { RollbackManager.discard(it.source, false) }
+            )
+            .then(
+                SearchParamArgument.argument(CommandConsts.PARAMS)
+                    .executes {
+                        val (params, mobs) = readParams(it)
+                        rollback(it, params, mobs)
+                    }
             )
             .build()
     }
 
-    fun rollback(context: Context, params: ActionSearchParams): Int {
-        val source = context.source
+    fun readParams(context: Context): Pair<ActionSearchParams, Boolean> {
+        val words = StringArgumentType.getString(context, CommandConsts.PARAMS).split(' ')
+        val mobs = words.any { it.equals(MOBS_FLAG, true) }
+        val input = words.filterNot { it.equals(MOBS_FLAG, true) }.joinToString(" ").trim()
+        return SearchParamArgument.get(input, context.source) to mobs
+    }
+
+    fun rollback(context: Context, params: ActionSearchParams): Int = rollback(context, params, false)
+
+    fun rollback(context: Context, params: ActionSearchParams, mobs: Boolean): Int {
         params.ensureSpecific()
-        Ledger.launch {
-            MessageUtils.warnBusy(source)
-            val actions = DatabaseManager.selectRollback(params)
-
-            if (actions.isEmpty()) {
-                source.sendFailure(Component.translatable("error.ledger.command.no_results"))
-                return@launch
-            }
-
-            source.sendSuccess(
-                {
-                    Component.translatable(
-                        "text.ledger.rollback.start",
-                        actions.size.toString().literal().setStyle(TextColorPallet.secondary)
-                    ).setStyle(TextColorPallet.primary)
-                },
-                true
-            )
-
-            context.source.level.launchMain {
-                val fails = HashMap<String, Int>()
-                val actionIds = HashSet<Int>()
-                for (action in actions) {
-                    if (!action.rollback(context.source.server)) {
-                        fails[action.identifier] = fails.getOrPut(action.identifier) { 0 } + 1
-                    } else {
-                        actionIds.add(action.id)
-                    }
-                }
-                Ledger.launch {
-                    DatabaseManager.rollbackActions(actionIds)
-                }
-
-                for (entry in fails.entries) {
-                    source.sendSuccess(
-                        {
-                            Component.translatable("text.ledger.rollback.fail", entry.key, entry.value).setStyle(
-                                TextColorPallet.secondary
-                            )
-                        },
-                        true
-                    )
-                }
-
-                source.sendSuccess(
-                    {
-                        Component.translatable(
-                            "text.ledger.rollback.finish",
-                            actions.size
-                        ).setStyle(TextColorPallet.primary)
-                    },
-                    true
-                )
-            }
-        }
+        RollbackManager.prepare(context.source, Preview.Type.ROLLBACK, params, mobs, null)
         return 1
     }
 }

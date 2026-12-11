@@ -1,7 +1,7 @@
 {
   "text.ledger.header.search.pos": "--- 在 %s 搜尋記錄---",
   "text.ledger.header.search": "------ 搜尋記錄 ------",
-  "text.ledger.header.status": "------ Ledger ------",
+  "text.ledger.header.status": "------ Neo-Ledger ------",
 
   "text.ledger.footer.search": "------- %s [第 %s 頁/共 %s 頁] %s -------",
   "text.ledger.footer.page_forward": ">>",
@@ -13,10 +13,8 @@
   "text.ledger.status.queue.busy": "忙碌",
   "text.ledger.status.queue.empty": "空",
   "text.ledger.status.version": "版本：%s",
-  "text.ledger.status.discord": "Discord：%s",
-  "text.ledger.status.discord.join": "按這裡加入",
   "text.ledger.status.db_type": "資料庫類型：%s",
-  "text.ledger.status.wiki": "wiki：%s",
+  "text.ledger.status.wiki": "Docs：%s",
   "text.ledger.status.wiki.view": "按這裡瀏覽 wiki",
 
   "text.ledger.preview.start": "開始預覽",

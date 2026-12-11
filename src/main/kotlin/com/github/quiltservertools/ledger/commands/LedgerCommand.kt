@@ -1,7 +1,10 @@
 package com.github.quiltservertools.ledger.commands
 
 import com.github.quiltservertools.ledger.api.ExtensionManager
+import com.github.quiltservertools.ledger.commands.subcommands.DebugCommand
+import com.github.quiltservertools.ledger.commands.subcommands.CancelCommand
 import com.github.quiltservertools.ledger.commands.subcommands.InspectCommand
+import com.github.quiltservertools.ledger.commands.subcommands.LookupCommand
 import com.github.quiltservertools.ledger.commands.subcommands.PageCommand
 import com.github.quiltservertools.ledger.commands.subcommands.PlayerCommand
 import com.github.quiltservertools.ledger.commands.subcommands.PreviewCommand
@@ -52,6 +55,12 @@ fun registerCommands(dispatcher: Dispatcher) {
     rootNode.addChild(PurgeCommand.build())
 
     rootNode.addChild(PlayerCommand.build())
+
+    rootNode.addChild(LookupCommand.build())
+    rootNode.addChild(BrigadierUtils.buildRedirect("l", LookupCommand.build()))
+
+    rootNode.addChild(DebugCommand.build())
+    rootNode.addChild(CancelCommand.build())
 
     ExtensionManager.commands.forEach {
         it.registerSubcommands().forEach { command ->

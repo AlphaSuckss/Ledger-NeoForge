@@ -7,12 +7,14 @@ import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback
 import com.github.quiltservertools.ledger.callbacks.BlockMeltCallback
 import com.github.quiltservertools.ledger.callbacks.BlockPlaceCallback
 import com.github.quiltservertools.ledger.database.ActionQueueService
+import com.github.quiltservertools.ledger.utility.LoggingContext
 import com.github.quiltservertools.ledger.utility.Sources
 import net.minecraft.core.BlockPos
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.AirBlock
 import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.world.level.block.entity.SignBlockEntity
 import net.minecraft.world.level.block.state.BlockState
 
 fun registerBlockListeners() {
@@ -65,6 +67,14 @@ fun onBlockChange(
     source: String,
     player: Player?
 ) {
+    if (oldBlockEntity is SignBlockEntity && newBlockEntity is SignBlockEntity &&
+        oldBlockEntity !== newBlockEntity && oldState == newState && LoggingContext.signEdits()
+    ) {
+        ActionQueueService.addToQueue(
+            ActionFactory.signEditAction(world, pos, newState, oldBlockEntity, newBlockEntity, source, player)
+        )
+        return
+    }
     ActionQueueService.addToQueue(
         ActionFactory.blockChangeAction(world, pos, oldState, newState, oldBlockEntity, source, player)
     )

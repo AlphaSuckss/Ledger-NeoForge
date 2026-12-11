@@ -41,11 +41,17 @@ neoForge {
     }
 }
 
-configurations.additionalRuntimeClasspath.extendsFrom configurations.shade
-
 repositories {
     maven { url = 'https://thedarkcolour.github.io/KotlinForForge/' }
     mavenCentral()
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+    exclusiveContent {
+        forRepository { maven { url = 'https://cursemaven.com' } }
+        filter { includeGroup 'curse.maven' }
+    }
 }
 
 dependencies {
@@ -61,7 +67,15 @@ dependencies {
     ].each {
         implementation it
         shade it
+        additionalRuntimeClasspath(it) {
+            exclude group: 'org.jetbrains.kotlin'
+            exclude group: 'org.jetbrains.kotlinx'
+        }
     }
+
+    implementation('com.zaxxer:HikariCP:7.0.2') { exclude group: 'org.slf4j' }
+    shade 'com.zaxxer:HikariCP:7.0.2'
+    additionalRuntimeClasspath('com.zaxxer:HikariCP:7.0.2') { exclude group: 'org.slf4j' }
 
     jarJar(implementation('org.xerial:sqlite-jdbc')) {
         version {
@@ -70,6 +84,28 @@ dependencies {
         }
     }
     additionalRuntimeClasspath 'org.xerial:sqlite-jdbc:3.44.1.0'
+
+    [
+        'com.h2database:h2:2.3.232': '[2.3.232,2.4)',
+        'com.mysql:mysql-connector-j:9.6.0': '[9.6.0,)',
+        'org.mariadb.jdbc:mariadb-java-client:3.5.7': '[3.5.7,)',
+        'org.postgresql:postgresql:42.7.9': '[42.7.9,)',
+    ].each { notation, range ->
+        def (driverGroup, driverName, driverVersion) = notation.split(':')
+        jarJar("$driverGroup:$driverName") {
+            transitive = false
+            version {
+                strictly range
+                prefer driverVersion
+            }
+        }
+        additionalRuntimeClasspath(notation) { transitive = false }
+    }
+    compileOnly 'maven.modrinth:create:6.0.10+mc1.21.1'
+    compileOnly 'maven.modrinth:open-parties-and-claims:neoforge-1.21.1-0.34.1'
+    compileOnly 'curse.maven:ftb-chunks-forge-314906:10122163'
+    compileOnly 'curse.maven:ftb-teams-forge-404468:9434081'
+    compileOnly 'curse.maven:ftb-library-forge-404465:10116940'
 }
 
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
@@ -109,6 +145,10 @@ shadowJar {
     relocate 'org.apache.commons.lang3', libs + 'org.apache.commons.lang3'
     relocate 'org.apache.commons.text', libs + 'org.apache.commons.text'
     relocate 'org.reflections', libs + 'org.reflections'
+    relocate 'com.zaxxer.hikari', libs + 'com.zaxxer.hikari'
+    relocate 'org.jetbrains.exposed', libs + 'org.jetbrains.exposed'
+    relocate 'com.uchuhimo.konf', libs + 'com.uchuhimo.konf'
+    relocate 'kotlin.reflect.jvm.internal.KotlinReflectionInternalError', libs + 'kotlin.reflect.jvm.internal.KotlinReflectionInternalError'
     mergeServiceFiles()
 }
 

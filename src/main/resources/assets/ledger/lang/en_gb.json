@@ -1,7 +1,7 @@
 {
     "text.ledger.header.search.pos": "--- Searching logs at %s ---",
     "text.ledger.header.search": "------ Searching logs ------",
-    "text.ledger.header.status": "------ Ledger ------",
+    "text.ledger.header.status": "------ Neo-Ledger ------",
     "text.ledger.footer.search": "------- %s [Page %s of %s] %s -------",
 
     "text.ledger.footer.page_forward": ">>",
@@ -13,10 +13,8 @@
     "text.ledger.status.queue.busy": "Busy",
     "text.ledger.status.queue.empty": "Empty",
     "text.ledger.status.version": "Version: %s",
-    "text.ledger.status.discord": "Discord: %s",
-    "text.ledger.status.discord.join": "Click to Join",
     "text.ledger.status.db_type": "Database type: %s",
-    "text.ledger.status.wiki": "Wiki: %s",
+    "text.ledger.status.wiki": "Docs: %s",
     "text.ledger.status.wiki.view": "Click to View",
 
     "text.ledger.preview.start": "Preview starting",

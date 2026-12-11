@@ -1,7 +1,7 @@
 {
   "text.ledger.header.search.pos": "--- Поиск журналов на %s ---",
   "text.ledger.header.search": "------ Поиск журналов ------",
-  "text.ledger.header.status": "------ Ledger ------",
+  "text.ledger.header.status": "------ Neo-Ledger ------",
 
   "text.ledger.footer.search": "------- %s [Страница %s из %s] %s -------",
   "text.ledger.footer.page_forward": ">>",
@@ -13,9 +13,7 @@
   "text.ledger.status.queue.busy": "Занято",
   "text.ledger.status.queue.empty": "Пусто",
   "text.ledger.status.version": "Версия: %s",
-  "text.ledger.status.discord": "Discord: %s",
-  "text.ledger.status.discord.join": "Нажмите, чтобы присоединиться",
-  "text.ledger.status.wiki": "Wiki: %s",
+  "text.ledger.status.wiki": "Docs: %s",
   "text.ledger.status.wiki.view": "Нажмите, чтобы просмотреть",
 
   "text.ledger.preview.start": "Предварительный просмотр начинается",

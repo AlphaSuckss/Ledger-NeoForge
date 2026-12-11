@@ -6,6 +6,7 @@ import com.github.quiltservertools.ledger.callbacks.ItemInsertCallback
 import com.github.quiltservertools.ledger.callbacks.ItemRemoveCallback
 import com.github.quiltservertools.ledger.database.ActionQueueService
 import com.github.quiltservertools.ledger.database.DatabaseManager
+import com.github.quiltservertools.ledger.utility.LoggingContext
 import kotlinx.coroutines.launch
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerLevel
@@ -35,9 +36,10 @@ private fun onItemRemove(
     source: String,
     player: ServerPlayer?
 ) {
+    if (LoggingContext.isBlockEntityBlacklisted(world, pos)) return
     if (player != null) {
         ActionQueueService.addToQueue(
-            ActionFactory.itemRemoveAction(world, stack, pos, player)
+            ActionFactory.itemRemoveAction(world, stack, pos, player, source)
         )
     } else {
         ActionQueueService.addToQueue(
@@ -53,9 +55,10 @@ private fun onItemInsert(
     source: String,
     player: ServerPlayer?
 ) {
+    if (LoggingContext.isBlockEntityBlacklisted(world, pos)) return
     if (player != null) {
         ActionQueueService.addToQueue(
-            ActionFactory.itemInsertAction(world, stack, pos, player)
+            ActionFactory.itemInsertAction(world, stack, pos, player, source)
         )
     } else {
         ActionQueueService.addToQueue(

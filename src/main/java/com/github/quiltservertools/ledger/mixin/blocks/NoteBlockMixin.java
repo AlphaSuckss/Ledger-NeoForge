@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class NoteBlockMixin {
     @WrapOperation(method = "useWithoutItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
     public boolean logNoteBlockChanges(Level instance, BlockPos setPos, BlockState newState, int flags, Operation<Boolean> original, BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hit) {
-        BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, state, newState, null, null, player);
+        BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, world.getBlockState(pos), newState, null, null, player);
         return original.call(instance, setPos, newState, flags);
     }
 }

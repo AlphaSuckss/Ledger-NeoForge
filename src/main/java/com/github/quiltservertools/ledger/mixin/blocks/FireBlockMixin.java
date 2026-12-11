@@ -1,10 +1,15 @@
 package com.github.quiltservertools.ledger.mixin.blocks;
 
 import com.github.quiltservertools.ledger.callbacks.BlockBreakCallback;
+import com.github.quiltservertools.ledger.callbacks.BlockPlaceCallback;
+import com.github.quiltservertools.ledger.utility.LoggingContext;
 import com.github.quiltservertools.ledger.utility.Sources;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -41,5 +46,21 @@ public abstract class FireBlockMixin {
         if (blockState.getBlock() != Blocks.FIRE) {
             BlockBreakCallback.EVENT.invoker().breakBlock(world, pos, blockState, world.getBlockEntity(pos) != null ? world.getBlockEntity(pos) : null, Sources.FIRE);
         }
+    }
+
+    @WrapOperation(
+            method = "tick",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/server/level/ServerLevel;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"
+            )
+    )
+    private boolean ledgerLogFireSpread(ServerLevel world, BlockPos targetPos, BlockState fireState, int flags, Operation<Boolean> original, @Local(argsOnly = true) BlockPos pos) {
+        boolean spread = !targetPos.equals(pos) && world.getBlockState(targetPos).isAir();
+        boolean result = original.call(world, targetPos, fireState, flags);
+        if (result && spread && LoggingContext.fireSpread()) {
+            BlockPlaceCallback.EVENT.invoker().place(world, targetPos.immutable(), world.getBlockState(targetPos), null, Sources.FIRE);
+        }
+        return result;
     }
 }

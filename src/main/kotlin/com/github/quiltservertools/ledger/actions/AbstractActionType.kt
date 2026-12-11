@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.actions
 
 import com.github.quiltservertools.ledger.actionutils.Preview
+import com.github.quiltservertools.ledger.compat.claims.ClaimCompat
 import com.github.quiltservertools.ledger.utility.MessageUtils
 import com.github.quiltservertools.ledger.utility.Sources
 import com.github.quiltservertools.ledger.utility.TextColorPallet
@@ -62,15 +63,15 @@ abstract class AbstractActionType : ActionType {
     open fun getTimeMessage(): Component = MessageUtils.instantToText(timestamp)
 
     open fun getSourceMessage(): Component {
-        if (sourceProfile == null) {
-            return "@$sourceName".literal().setStyle(TextColorPallet.secondary)
+        val text = if (sourceProfile == null) {
+            "@$sourceName".literal()
+        } else if (sourceName == Sources.PLAYER) {
+            sourceProfile!!.name.literal()
+        } else {
+            "@$sourceName (${sourceProfile!!.name})".literal()
         }
 
-        if (sourceName == Sources.PLAYER) {
-            return sourceProfile!!.name.literal().setStyle(TextColorPallet.secondary)
-        }
-
-        return "@$sourceName (${sourceProfile!!.name})".literal().setStyle(TextColorPallet.secondary)
+        return MessageUtils.withSourceHover(text.setStyle(TextColorPallet.secondary), sourceName, sourceProfile)
     }
 
     open fun getActionMessage(): Component = Component.translatable("text.ledger.action.$identifier")
@@ -104,6 +105,11 @@ abstract class AbstractActionType : ActionType {
                 HoverEvent(
                     HoverEvent.Action.SHOW_TEXT,
                     Component.literal(world?.let { "$it\n" } ?: "")
+                        .append(
+                            ClaimCompat.ownerAt(world, pos)?.let {
+                                Component.translatable("text.ledger.action_message.claim", it).append("\n")
+                            } ?: Component.empty()
+                        )
                         .append(Component.translatable("text.ledger.action_message.location.hover"))
                 )
             ).withClickEvent(

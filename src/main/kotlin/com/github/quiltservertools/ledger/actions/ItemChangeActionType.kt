@@ -3,6 +3,7 @@ package com.github.quiltservertools.ledger.actions
 import com.github.quiltservertools.ledger.actionutils.Preview
 import com.github.quiltservertools.ledger.utility.NbtUtils
 import com.github.quiltservertools.ledger.utility.TextColorPallet
+import com.github.quiltservertools.ledger.utility.TextLogging
 import com.github.quiltservertools.ledger.utility.addItem
 import com.github.quiltservertools.ledger.utility.getOtherChestSide
 import com.github.quiltservertools.ledger.utility.getWorld
@@ -28,6 +29,7 @@ import net.minecraft.world.level.block.ChestBlock
 import net.minecraft.world.level.block.LecternBlock
 import net.minecraft.world.level.block.entity.ChestBlockEntity
 import net.minecraft.world.level.block.entity.LecternBlockEntity
+import net.neoforged.neoforge.capabilities.Capabilities
 
 abstract class ItemChangeActionType : AbstractActionType() {
     override fun getTranslationType(): String {
@@ -48,7 +50,7 @@ abstract class ItemChangeActionType : AbstractActionType() {
     override fun getObjectMessage(source: CommandSourceStack): Component {
         val stack = getStack(source.server)
 
-        return "${stack.count} ".literal().append(
+        val message = "${stack.count} ".literal().append(
             Component.translatable(
                 Util.makeDescriptionId(
                     getTranslationType(),
@@ -63,6 +65,9 @@ abstract class ItemChangeActionType : AbstractActionType() {
                 )
             )
         }
+
+        val bookText = TextLogging.bookTextButton(stack) ?: return message
+        return Component.literal("").append(message).append(" ").append(bookText)
     }
 
     protected fun previewItemChange(preview: Preview, player: ServerPlayer, insert: Boolean) {
@@ -120,6 +125,7 @@ abstract class ItemChangeActionType : AbstractActionType() {
                     return true
                 }
             }
+            world.getCapability(Capabilities.ItemHandler.BLOCK, pos, null)?.let { return removeMatchingItem(rollbackStack, it) }
         }
 
         return false
@@ -141,6 +147,7 @@ abstract class ItemChangeActionType : AbstractActionType() {
                     return true
                 }
             }
+            world.getCapability(Capabilities.ItemHandler.BLOCK, pos, null)?.let { return addItem(rollbackStack, it) }
         }
 
         return false

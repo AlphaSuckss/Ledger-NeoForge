@@ -14,19 +14,20 @@ class BlockPlaceActionType : BlockChangeActionType() {
     override val identifier = "block-place"
 
     override fun rollback(server: MinecraftServer): Boolean {
-        val world = server.getWorld(world)
-        world?.setBlockAndUpdate(pos, oldBlockState())
+        val world = server.getWorld(world) ?: return false
+        replaceBlock(world, oldBlockState())
 
         return true
     }
 
     override fun restore(server: MinecraftServer): Boolean {
-        val world = server.getWorld(world)
+        val world = server.getWorld(world) ?: return false
 
         val state = newBlockState()
-        world?.setBlockAndUpdate(pos, state)
-        if (state.hasBlockEntity()) {
-            world?.getBlockEntity(pos)?.loadWithComponents(TagParser.parseTag(extraData), server.registryAccess())
+        replaceBlock(world, state)
+        val data = extraData
+        if (state.hasBlockEntity() && !data.isNullOrEmpty()) {
+            world.getBlockEntity(pos)?.loadWithComponents(TagParser.parseTag(data), server.registryAccess())
         }
 
         return true

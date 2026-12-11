@@ -2,10 +2,12 @@ package com.github.quiltservertools.ledger.mixin;
 
 import com.github.quiltservertools.ledger.actionutils.LocationalInventory;
 import com.github.quiltservertools.ledger.callbacks.ItemRemoveCallback;
+import com.github.quiltservertools.ledger.utility.LoggingContext;
 import com.github.quiltservertools.ledger.utility.Sources;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
@@ -23,7 +25,8 @@ public abstract class ItemScattererMixin {
         ItemStack stack = original.call(instance, slot);
 
         if (!stack.isEmpty() && inventory instanceof LocationalInventory locationalInventory) {
-            ItemRemoveCallback.EVENT.invoker().remove(stack, locationalInventory.getLocation(), (ServerLevel) world, Sources.BROKE, null);
+            ServerPlayer breaker = LoggingContext.spillBreaker() instanceof ServerPlayer serverPlayer ? serverPlayer : null;
+            ItemRemoveCallback.EVENT.invoker().remove(stack.copy(), locationalInventory.getLocation(), (ServerLevel) world, Sources.BROKE, breaker);
         }
         return stack;
     }

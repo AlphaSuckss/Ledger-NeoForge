@@ -1,7 +1,7 @@
 {
   "text.ledger.header.search.pos": "--- 位于 %s 的记录---",
   "text.ledger.header.search": "------ 记录搜索 ------",
-  "text.ledger.header.status": "------ Ledger ------",
+  "text.ledger.header.status": "------ Neo-Ledger ------",
 
   "text.ledger.footer.search": "------- %s [第 %s 页 共 %s 页] %s -------",
   "text.ledger.footer.page_forward": ">>",
@@ -13,9 +13,7 @@
   "text.ledger.status.queue.busy": "繁忙",
   "text.ledger.status.queue.empty": "闲置",
   "text.ledger.status.version": "版本: %s",
-  "text.ledger.status.discord": "单击以加入 Ledger  discord 服务器",
-  "text.ledger.status.discord.join": "单击以加入",
-  "text.ledger.status.wiki": "Wiki: %s",
+  "text.ledger.status.wiki": "Docs: %s",
   "text.ledger.status.wiki.view": "单击跳转WIKI",
 
   "text.ledger.preview.start": "功能预览",

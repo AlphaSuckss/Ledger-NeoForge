@@ -11,7 +11,6 @@ import com.github.quiltservertools.ledger.utility.LiteralNode
 import com.github.quiltservertools.ledger.utility.TextColorPallet
 import com.github.quiltservertools.ledger.utility.literal
 import com.github.quiltservertools.ledger.utility.translate
-import kotlinx.coroutines.launch
 import net.minecraft.commands.Commands
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
@@ -24,82 +23,62 @@ object StatusCommand : BuildableCommand {
             .build()
 
     private fun status(context: Context): Int {
-        Ledger.launch {
-            val source = context.source
-            source.sendSuccess(
-                {
-                    Component.translatable("text.ledger.header.status")
-                        .setStyle(TextColorPallet.primary)
-                },
-                false
-            )
-            source.sendSuccess(
-                {
-                    Component.translatable(
-                        "text.ledger.status.queue",
-                        ActionQueueService.size.toString().literal()
-                            .setStyle(TextColorPallet.secondaryVariant)
-                    ).setStyle(TextColorPallet.secondary)
-                },
-                false
-            )
-            source.sendSuccess(
-                {
-                    Component.translatable(
-                        "text.ledger.status.version",
-                        getVersion().literal()
-                            .setStyle(TextColorPallet.secondaryVariant)
-                    ).setStyle(TextColorPallet.secondary)
-                },
-                false
-            )
-            source.sendSuccess(
-                {
-                    Component.translatable(
-                        "text.ledger.status.db_type",
-                        DatabaseManager.databaseType.literal()
-                            .setStyle(TextColorPallet.secondaryVariant)
-                    ).setStyle(TextColorPallet.secondary)
-                },
-                false
-            )
-            source.sendSuccess(
-                {
-                    Component.translatable(
-                        "text.ledger.status.discord",
-                        "text.ledger.status.discord.join".translate()
-                            .setStyle(TextColorPallet.secondaryVariant)
-                            .withStyle {
-                                it.withClickEvent(
-                                    ClickEvent(
-                                        ClickEvent.Action.OPEN_URL,
-                                        "https://discord.gg/FpRNYrQaGP"
-                                    )
-                                )
-                            }
-                    ).setStyle(TextColorPallet.secondary)
-                },
-                false
-            )
-            source.sendSuccess(
-                {
-                    Component.translatable(
-                        "text.ledger.status.wiki",
-                        "text.ledger.status.wiki.view".translate()
-                            .setStyle(TextColorPallet.secondaryVariant)
-                            .withStyle {
-                                it.withClickEvent(
-                                    ClickEvent(
-                                        ClickEvent.Action.OPEN_URL,
-                                        "https://quiltservertools.github.io/Ledger/latest/"
-                                    )
-                                )
-                            }
-                    ).setStyle(TextColorPallet.secondary)
-                },
-                false
-            )
-        }
+        val source = context.source
+        source.sendSystemMessage(
+            Component.translatable("text.ledger.header.status")
+                .setStyle(TextColorPallet.primary)
+        )
+        source.sendSystemMessage(
+            Component.translatable(
+                "text.ledger.status.queue",
+                ActionQueueService.size.toString().literal()
+                    .setStyle(TextColorPallet.secondaryVariant)
+            ).setStyle(TextColorPallet.secondary)
+        )
+        source.sendSystemMessage(
+            Component.translatable(
+                "text.ledger.status.version",
+                getVersion().literal()
+                    .setStyle(TextColorPallet.secondaryVariant)
+            ).setStyle(TextColorPallet.secondary)
+        )
+        source.sendSystemMessage(
+            Component.translatable(
+                "text.ledger.status.db_type",
+                DatabaseManager.databaseType.literal()
+                    .setStyle(TextColorPallet.secondaryVariant)
+            ).setStyle(TextColorPallet.secondary)
+        )
+        source.sendSystemMessage(
+            Component.translatable(
+                "text.ledger.status.source",
+                "text.ledger.status.source.view".translate()
+                    .setStyle(TextColorPallet.secondaryVariant)
+                    .withStyle {
+                        it.withClickEvent(
+                            ClickEvent(
+                                ClickEvent.Action.OPEN_URL,
+                                "https://github.com/AlphaSuckss/Ledger-NeoForge"
+                            )
+                        )
+                    }
+            ).setStyle(TextColorPallet.secondary)
+        )
+        source.sendSystemMessage(
+            Component.translatable(
+                "text.ledger.status.wiki",
+                "text.ledger.status.wiki.view".translate()
+                    .setStyle(TextColorPallet.secondaryVariant)
+                    .withStyle {
+                        it.withClickEvent(
+                            ClickEvent(
+                                ClickEvent.Action.OPEN_URL,
+                                "https://alphasuckss.github.io/Neo-Ledger-Docs/"
+                            )
+                        )
+                    }
+            ).setStyle(TextColorPallet.secondary)
+        )
 
         return 1
     }

@@ -4,6 +4,8 @@ import com.github.quiltservertools.ledger.Ledger
 import com.github.quiltservertools.ledger.actionutils.ActionSearchParams
 import com.github.quiltservertools.ledger.actionutils.SearchResults
 import com.github.quiltservertools.ledger.database.DatabaseManager
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import net.minecraft.ChatFormatting
 import net.minecraft.commands.CommandSourceStack
@@ -21,6 +23,7 @@ import net.minecraft.world.level.block.state.properties.ChestType
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf
 import net.minecraft.world.level.levelgen.structure.BoundingBox
 import java.util.*
+import java.util.concurrent.ConcurrentHashMap
 
 private val inspectingUsers = HashSet<UUID>()
 
@@ -52,27 +55,38 @@ fun Player.inspectOff(): Int {
     return 1
 }
 
+private const val INSPECT_INTERVAL_MILLIS = 250L
+
+private class InspectRequest(val startedAt: Long, val job: Job)
+
+private val inspectRequests = ConcurrentHashMap<String, InspectRequest>()
+
 fun CommandSourceStack.inspectBlock(pos: BlockPos) {
     val source = this
+    val key = source.textName
+    val now = System.currentTimeMillis()
+    val previous = inspectRequests[key]
+    if (previous != null && now - previous.startedAt < INSPECT_INTERVAL_MILLIS) return
+    previous?.job?.cancel()
 
-    Ledger.launch {
-        var area = BoundingBox(pos)
-
-        val state = source.level.getBlockState(pos)
-        if (state.`is`(Blocks.CHEST)) {
-            getOtherChestSide(state, pos)?.let {
-                area = BoundingBox.fromCorners(pos, it)
-            }
-        } else if (state.block is DoorBlock) {
-            getOtherDoorHalf(state, pos).let {
-                area = BoundingBox.fromCorners(pos, it)
-            }
-        } else if (state.block is BedBlock) {
-            getOtherBedPart(state, pos).let {
-                area = BoundingBox.fromCorners(pos, it)
-            }
+    val contents = BlockContents.describe(source.level, pos)
+    var area = BoundingBox(pos)
+    val state = source.level.getBlockState(pos)
+    if (state.`is`(Blocks.CHEST)) {
+        getOtherChestSide(state, pos)?.let {
+            area = BoundingBox.fromCorners(pos, it)
         }
+    } else if (state.block is DoorBlock) {
+        getOtherDoorHalf(state, pos).let {
+            area = BoundingBox.fromCorners(pos, it)
+        }
+    } else if (state.block is BedBlock) {
+        getOtherBedPart(state, pos).let {
+            area = BoundingBox.fromCorners(pos, it)
+        }
+    }
 
+    val job = Ledger.launch(start = CoroutineStart.LAZY) {
         val params = ActionSearchParams.build {
             bounds = area
             worlds = mutableSetOf(Negatable.allow(source.level.dimension().location()))
@@ -85,6 +99,16 @@ fun CommandSourceStack.inspectBlock(pos: BlockPos) {
 
         if (results.actions.isEmpty()) {
             source.sendFailure(Component.translatable("error.ledger.command.no_results"))
+            if (contents.isNotEmpty()) {
+                source.sendSuccess(
+                    {
+                        Component.translatable("text.ledger.header.contents", "${pos.x} ${pos.y} ${pos.z}".literal())
+                            .setStyle(TextColorPallet.primary)
+                    },
+                    false
+                )
+                contents.forEach { line -> source.sendSuccess({ line }, false) }
+            }
             return@launch
         }
 
@@ -97,6 +121,8 @@ fun CommandSourceStack.inspectBlock(pos: BlockPos) {
             ).setStyle(TextColorPallet.primary)
         )
     }
+    inspectRequests[key] = InspectRequest(now, job)
+    job.start()
 }
 
 fun getOtherChestSide(state: BlockState, pos: BlockPos): BlockPos? {

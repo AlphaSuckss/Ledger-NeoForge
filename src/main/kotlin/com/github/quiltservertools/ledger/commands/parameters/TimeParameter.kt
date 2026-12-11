@@ -1,67 +1,114 @@
 package com.github.quiltservertools.ledger.commands.parameters
 
+import com.github.quiltservertools.ledger.Ledger
+import com.github.quiltservertools.ledger.config.SearchSpec
+import com.mojang.brigadier.LiteralMessage
 import com.mojang.brigadier.StringReader
 import com.mojang.brigadier.context.CommandContext
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType
 import com.mojang.brigadier.suggestion.Suggestions
 import com.mojang.brigadier.suggestion.SuggestionsBuilder
 import net.minecraft.commands.CommandSourceStack
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.DateTimeParseException
 import java.util.concurrent.CompletableFuture
 
-private const val MAX_SIZE = 9
+private const val DATE_HINT_LENGTH = 2
 
 class TimeParameter : SimpleParameter<Instant>() {
     private val units = listOf('s', 'm', 'h', 'd', 'w')
+    private val presets = listOf("1h", "6h", "12h", "1d", "3d", "7d", "30d")
+    private val durationRegex = Regex("([0-9]+[smhdw])+")
+    private val dateRegex = Regex("([0-9]{4}-[0-9]{2}-[0-9]{2})(?:[t_]([0-9]{1,2}:[0-9]{2}))?")
+    private val clockRegex = Regex("[0-9]{1,2}:[0-9]{2}")
 
-    @Suppress("MagicNumber")
     override fun parse(stringReader: StringReader): Instant {
-        val i: Int = stringReader.cursor
-
-        while (stringReader.canRead() && isCharValid(stringReader.peek())) {
+        val start = stringReader.cursor
+        while (stringReader.canRead() && stringReader.peek() != ' ') {
             stringReader.skip()
         }
+        val input = stringReader.string.substring(start, stringReader.cursor).lowercase()
 
-        val input = stringReader.string.substring(i, stringReader.cursor).lowercase()
-
-        val timeRegex = Regex("([0-9]+)([smhdw])")
-        val times = timeRegex.findAll(input)
-
-        var duration = Duration.ZERO
-        for (time in times) {
-            if (time.groups.size == 3) {
-                val timeValue = time.groupValues[1].toLong()
-                val timeUnit = time.groupValues[2]
-
-                when (timeUnit) {
-                    "s" -> duration = duration.plusSeconds(timeValue)
-                    "m" -> duration = duration.plusMinutes(timeValue)
-                    "h" -> duration = duration.plusHours(timeValue)
-                    "d" -> duration = duration.plusDays(timeValue)
-                    "w" -> duration = duration.plusDays(timeValue * 7)
-                }
-            }
+        val date = dateRegex.matchEntire(input)
+        if (date != null) {
+            var clock = date.groupValues[2].ifEmpty { null }
+            if (clock == null) clock = readClock(stringReader)
+            return parseDate(date.groupValues[1], clock, stringReader)
         }
 
-        return Instant.now().minus(duration)
+        if (!durationRegex.matches(input)) {
+            stringReader.cursor = start
+            throw SimpleCommandExceptionType(LiteralMessage("Invalid time: $input")).createWithContext(stringReader)
+        }
+
+        return Instant.now().minus(parseDuration(input))
     }
 
-    private fun isCharValid(c: Char) = c in '0'..'9' || c in 'a'..'z'
+    private fun readClock(stringReader: StringReader): String? {
+        val rest = stringReader.remaining
+        if (!rest.startsWith(' ')) return null
+        val token = rest.substring(1).substringBefore(' ')
+        if (!clockRegex.matches(token)) return null
+        stringReader.cursor += token.length + 1
+        return token
+    }
+
+    private fun parseDate(date: String, clock: String?, stringReader: StringReader): Instant {
+        val zone: ZoneId = Ledger.config[SearchSpec.timeZone]
+        return try {
+            val day = LocalDate.parse(date)
+            val time = if (clock != null) {
+                val (hour, minute) = clock.split(':').map { it.toInt() }
+                LocalTime.of(hour, minute)
+            } else {
+                LocalTime.MIDNIGHT
+            }
+            LocalDateTime.of(day, time).atZone(zone).toInstant()
+        } catch (e: DateTimeParseException) {
+            throw SimpleCommandExceptionType(LiteralMessage("Invalid date: $date")).createWithContext(stringReader)
+        } catch (e: java.time.DateTimeException) {
+            throw SimpleCommandExceptionType(LiteralMessage("Invalid time: $clock")).createWithContext(stringReader)
+        }
+    }
+
+    @Suppress("MagicNumber")
+    private fun parseDuration(input: String): Duration {
+        var duration = Duration.ZERO
+        for (time in Regex("([0-9]+)([smhdw])").findAll(input)) {
+            val timeValue = time.groupValues[1].toLong()
+            duration = when (time.groupValues[2]) {
+                "s" -> duration.plusSeconds(timeValue)
+                "m" -> duration.plusMinutes(timeValue)
+                "h" -> duration.plusHours(timeValue)
+                "d" -> duration.plusDays(timeValue)
+                else -> duration.plusDays(timeValue * 7)
+            }
+        }
+        return duration
+    }
 
     override fun getSuggestions(
         context: CommandContext<CommandSourceStack>,
         builder: SuggestionsBuilder
     ): CompletableFuture<Suggestions> {
         val remaining = builder.remaining.lowercase()
-        for (unit in units) {
-            if (remaining.isEmpty()) {
-                for (i in 1..MAX_SIZE) builder.suggest(i.toString() + unit)
-            } else {
-                val end = remaining.last()
-                if (end in '1'..'9') {
-                    builder.suggest(remaining + unit)
-                }
-            }
+        if (remaining.isEmpty()) {
+            presets.forEach { builder.suggest(it) }
+            return builder.buildFuture()
+        }
+        presets.filter { it.startsWith(remaining) && it != remaining }.forEach { builder.suggest(it) }
+        val end = remaining.last()
+        if (end in '0'..'9' && !remaining.contains('-')) {
+            for (unit in units) builder.suggest(remaining + unit)
+        }
+        val today = LocalDate.now(Ledger.config[SearchSpec.timeZone]).toString()
+        if (remaining.length >= DATE_HINT_LENGTH && today.startsWith(remaining) && today != remaining) {
+            builder.suggest(today)
         }
         return builder.buildFuture()
     }

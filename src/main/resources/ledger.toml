@@ -3,12 +3,14 @@
 queueTimeoutMin = 5
 # The amount of time between checking if the queue is empty when the server stops
 queueCheckDelaySec = 10
-# Automatically purge entries older than the number of days specified. Set to -1 to disable
+# Log retention: automatically purge entries older than the number of days specified. Set to -1 to disable
 autoPurgeDays = -1
 # The maximum amount of actions to commit in a single batch
 batchSize = 1000
 # The amount of time to wait between batches in ticks (20 ticks = 1 second)
 batchDelay = 10
+# Log a warning when more actions than this are waiting to be written. Set to 0 to turn the warning off
+queueWarningSize = 250000
 # The location of the database file. Defaults to the world folder if not specified
 #location = "./custom-dir"
 
@@ -19,8 +21,27 @@ pageSize = 8
 purgePermissionLevel = 4
 # Time zone to display timestamps in (UTC, UTC+1, America/Los_Angeles)
 timeZone = "UTC"
-# Maximum range allowed in rollback / restore commands
-maxRange = 100
+# Maximum radius allowed in /ledger lookup and in rollback / restore commands
+# Replaces the old maxRange setting; a maxRange left in an older config still takes priority
+maxSearchRadius = 100
+# Seconds before a search or lookup is aborted. Set to 0 to disable
+queryTimeoutSeconds = 30
+
+[rollback]
+# Number of actions applied per server tick while a rollback or restore runs
+actionsPerTick = 500
+# Most milliseconds per server tick that all running rollbacks and restores may use together. Set to 0 to only use actionsPerTick
+tickBudgetMillis = 20
+# Ticks between progress updates (20 ticks = 1 second)
+progressIntervalTicks = 20
+# Where progress is shown to players: "actionbar" or "chat"
+progressDisplay = "actionbar"
+# Seconds before an unconfirmed rollback or restore expires
+confirmTimeoutSeconds = 60
+# Number of sample actions shown in the rollback summary
+sampleLines = 8
+# Most actions one rollback, restore or preview may load. Bigger searches are refused and must be narrowed. Set to 0 for no limit
+maxActions = 200000
 
 [color]
 # Colors in hex format
@@ -46,6 +67,46 @@ worldBlacklist = []
 objectBlacklist = []
 # Blacklists sources. Ex: "lava", "gravity", "fire", "fall"
 sourceBlacklist = []
+# Containers that are never logged, by menu type or block entity type. Ex: "minecraft:generic_9x3", "minecraft:barrel"
+containerBlacklist = []
+
+# Toggles for individual kinds of logging
+# Sign text edits as "sign-edit" with old and new text for both sides
+trackSignEdits = true
+# Book and quill edits and signing as "book-edit"
+trackBookEdits = true
+# Log the second half of beds, doors and tall plants so they roll back as a whole
+trackMultiBlocks = true
+# Blocks moved or destroyed by pistons, source "piston" (credited to a player who pressed a nearby button or lever when known)
+trackPistons = false
+# Cobblestone, stone, obsidian and basalt formed by fluids, source "fluid"
+trackFluidSolidify = true
+# Farmland trampled by players and mobs, source "trample"
+trackFarmlandTrample = true
+# Dispensers and droppers: items dispensed, blocks and fluids placed or changed, source "dispenser"
+trackDispensers = true
+# Items spilled from a broken container, logged as removed by the breaker
+trackContainerSpill = true
+# Fire spreading to new blocks, source "fire"
+trackFireSpread = true
+# Blocks washed away or burnt by flowing fluids, sources "water" and "lava"
+trackFluidFlow = true
+
+# Entity logging toggles
+# Player deaths with cause and killer ("player-death")
+trackPlayerDeaths = true
+# Mob deaths with full data so rollback can bring the mob back ("entity-kill")
+trackMobKills = true
+# Mobs spawned from spawn eggs by players or dispensers ("entity-spawn")
+trackSpawnEggs = true
+# Who tamed which animal ("entity-tame")
+trackTaming = true
+# Tamed or owned mobs dying, with their owner ("entity-lost")
+trackPetDeaths = true
+# Credit explosions to whoever lit the TNT, hit the end crystal, used the bed or anchor, or was targeted by the creeper
+trackExplosionIgniters = true
+# Blocks changed by endermen, withers, door-breaking zombies, sheep, rabbits and foxes
+trackMobGriefing = true
 
 [networking]
 # This section relates to Ledger's ability to interact with client mods for ease of use
@@ -53,3 +114,39 @@ sourceBlacklist = []
 
 # Change to true to allow Ledger client mod packets
 networking = true
+
+[database_extensions]
+# The database to store actions in: SQLITE, H2, MYSQL, MARIADB or POSTGRESQL
+# SQLITE and H2 store a file in the database location above. The other options connect to a database server
+database = "SQLITE"
+# Server address and database name for MYSQL, MARIADB and POSTGRESQL, with an optional port. Ex: "localhost:3306/ledger"
+url = "localhost:3306/ledger"
+# Login for the database server
+username = ""
+password = ""
+# Extra connection properties for the JDBC driver. Ex: ["useSSL=false", "serverTimezone=UTC"]
+properties = []
+# The maximum amount of connections to keep open to the database
+maxPoolSize = 10
+# The maximum amount of time to wait for a connection in milliseconds
+connectionTimeout = 60000
+
+[compat]
+# Optional mod compat. A toggle only matters when that mod is installed
+# Log Carry On pickups and placements of blocks and entities
+carryOn = true
+# Log fake players (machines) by name and credit the owner when it can be found
+fakePlayers = true
+# Do not log anything done by fake players
+ignoreFakePlayers = false
+# Log blocks broken and placed by Create machines and contraptions
+create = true
+# Show FTB Chunks claim owners and allow the claim: search filter
+ftbChunks = true
+# Show Open Parties and Claims owners and allow the claim: search filter
+openPartiesAndClaims = true
+# Log item changes in menus from the mods in virtualContainerMods (backpacks, modded storage)
+virtualContainers = true
+virtualContainerMods = ["sophisticatedstorage", "sophisticatedbackpacks"]
+# Log Tensura skill use, learning, naming, possession and blocks changed by skills
+tensura = true

@@ -1,6 +1,10 @@
 package com.github.quiltservertools.ledger.mixin.platform;
 
 import com.github.quiltservertools.ledger.platform.PlayerBlockBreakCallback;
+import com.github.quiltservertools.ledger.utility.BlockContents;
+import com.github.quiltservertools.ledger.utility.LoggingContext;
+import com.github.quiltservertools.ledger.utility.MultiBlockLogging;
+import com.github.quiltservertools.ledger.utility.Sources;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -40,9 +44,19 @@ public abstract class ServerPlayerGameModeMixin {
             @Local(ordinal = 0) BlockState originalState,
             @Local BlockEntity blockEntity
     ) {
-        boolean removed = original.call(instance, pos, state, canHarvest);
+        BlockEntity snapshot = BlockContents.snapshot(level, blockEntity);
+        LoggingContext.setBreaker(player);
+        LoggingContext.setBrokenPart(LoggingContext.multiBlocks() ? MultiBlockLogging.otherPartPos(originalState, pos) : null);
+        boolean removed;
+        try {
+            removed = original.call(instance, pos, state, canHarvest);
+        } finally {
+            LoggingContext.setBreaker(null);
+            LoggingContext.setBrokenPart(null);
+        }
         if (removed) {
-            PlayerBlockBreakCallback.AFTER.invoker().afterBlockBreak(level, player, pos, originalState, blockEntity);
+            PlayerBlockBreakCallback.AFTER.invoker().afterBlockBreak(level, player, pos, originalState, snapshot);
+            MultiBlockLogging.logBrokenPart(level, pos, originalState, Sources.PLAYER, player);
         }
         return removed;
     }

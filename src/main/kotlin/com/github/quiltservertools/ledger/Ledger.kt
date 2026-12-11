@@ -2,12 +2,15 @@ package com.github.quiltservertools.ledger
 
 import com.github.quiltservertools.ledger.actionutils.ActionSearchParams
 import com.github.quiltservertools.ledger.actionutils.Preview
+import com.github.quiltservertools.ledger.actionutils.RollbackManager
 import com.github.quiltservertools.ledger.api.ExtensionManager
 import com.github.quiltservertools.ledger.api.LedgerApi
 import com.github.quiltservertools.ledger.api.LedgerApiImpl
 import com.github.quiltservertools.ledger.commands.registerCommands
+import com.github.quiltservertools.ledger.compat.Compat
 import com.github.quiltservertools.ledger.config.CONFIG_PATH
 import com.github.quiltservertools.ledger.config.DatabaseSpec
+import com.github.quiltservertools.ledger.config.LedgerSettings
 import com.github.quiltservertools.ledger.database.ActionQueueService
 import com.github.quiltservertools.ledger.database.DatabaseManager
 import com.github.quiltservertools.ledger.listeners.registerBlockListeners
@@ -19,6 +22,7 @@ import com.github.quiltservertools.ledger.platform.Permissions
 import com.github.quiltservertools.ledger.platform.ServerTranslations
 import com.github.quiltservertools.ledger.registry.ActionRegistry
 import com.uchuhimo.konf.Config
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +42,7 @@ import net.neoforged.neoforge.common.NeoForge
 import net.neoforged.neoforge.event.RegisterCommandsEvent
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent
 import net.neoforged.neoforge.event.server.ServerStoppedEvent
+import net.neoforged.neoforge.event.tick.ServerTickEvent
 import net.neoforged.neoforge.server.permission.events.PermissionGatherEvent
 import org.apache.logging.log4j.LogManager
 import org.apache.logging.log4j.Logger
@@ -54,6 +59,7 @@ import com.github.quiltservertools.ledger.config.config as realConfig
 @Mod(Ledger.MOD_ID)
 object Ledger : CoroutineScope {
     const val MOD_ID = "ledger"
+    private const val SETTINGS_REFRESH_TICKS = 20
     val DEFAULT_DATABASE = SQLiteDialect.dialectName
 
     @JvmStatic
@@ -91,6 +97,7 @@ object Ledger : CoroutineScope {
         }
         realConfig.validateRequired()
         config = realConfig
+        LedgerSettings.refresh()
 
         ServerTranslations.load()
 
@@ -99,6 +106,10 @@ object Ledger : CoroutineScope {
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent::class.java) { serverStopped(it.server) }
         NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent::class.java) { registerCommands(it.dispatcher) }
         NeoForge.EVENT_BUS.addListener(PermissionGatherEvent.Nodes::class.java, Permissions::gatherNodes)
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post::class.java) {
+            if (it.server.tickCount % SETTINGS_REFRESH_TICKS == 0) LedgerSettings.refresh()
+        }
+        RollbackManager.register()
     }
 
     private fun serverStarting(server: MinecraftServer) {
@@ -109,6 +120,7 @@ object Ledger : CoroutineScope {
 
         ActionRegistry.registerDefaultTypes()
         initListeners()
+        Compat.init()
 
         Ledger.launch {
             val idSet = setOf<ResourceLocation>()
@@ -121,9 +133,18 @@ object Ledger : CoroutineScope {
             logInfo("Registry insert complete")
 
             DatabaseManager.setupCache()
-            DatabaseManager.autoPurge()
         }.invokeOnCompletion {
             ActionQueueService.start()
+            Ledger.launch {
+                try {
+                    DatabaseManager.addMissingIndexes()
+                    DatabaseManager.autoPurge()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    logWarn("Database maintenance failed", e)
+                }
+            }
         }
     }
 
@@ -151,6 +172,7 @@ object Ledger : CoroutineScope {
                 )
             }
         }
+        DatabaseManager.close()
     }
 
     private fun initListeners() {

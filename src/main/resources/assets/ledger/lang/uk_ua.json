@@ -1,7 +1,7 @@
 {
     "text.ledger.header.search.pos": "--- Пошук журналів на %s ---",
     "text.ledger.header.search": "------ Пошук журналів ------",
-    "text.ledger.header.status": "------ Ledger ------",
+    "text.ledger.header.status": "------ Neo-Ledger ------",
 
     "text.ledger.footer.search": "------- %s [Сторінка %s з %s] %s -------",
     "text.ledger.footer.page_forward": ">>",
@@ -13,10 +13,8 @@
     "text.ledger.status.queue.busy": "Зайнято",
     "text.ledger.status.queue.empty": "Порожньо",
     "text.ledger.status.version": "Версія: %s",
-    "text.ledger.status.discord": "Дискорд: %s",
-    "text.ledger.status.discord.join": "Натисніть, щоб приєднатися",
     "text.ledger.status.db_type": "Тип бази даних: %s",
-    "text.ledger.status.wiki": "Керівництво: %s",
+    "text.ledger.status.wiki": "Документація: %s",
     "text.ledger.status.wiki.view": "Натисніть, щоб переглянути",
 
     "text.ledger.preview.start": "Початок попереднього перегляду",

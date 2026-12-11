@@ -2,6 +2,7 @@ package com.github.quiltservertools.ledger.commands.arguments
 
 import com.github.quiltservertools.ledger.actionutils.ActionSearchParams
 import com.github.quiltservertools.ledger.commands.parameters.ActionParameter
+import com.github.quiltservertools.ledger.commands.parameters.ClaimParameter
 import com.github.quiltservertools.ledger.commands.parameters.DimensionParameter
 import com.github.quiltservertools.ledger.commands.parameters.ObjectParameter
 import com.github.quiltservertools.ledger.commands.parameters.RangeParameter
@@ -9,7 +10,9 @@ import com.github.quiltservertools.ledger.commands.parameters.RollbackStatusPara
 import com.github.quiltservertools.ledger.commands.parameters.SimpleParameter
 import com.github.quiltservertools.ledger.commands.parameters.SourceParameter
 import com.github.quiltservertools.ledger.commands.parameters.TimeParameter
+import com.github.quiltservertools.ledger.compat.claims.ClaimCompat
 import com.github.quiltservertools.ledger.utility.Negatable
+import com.github.quiltservertools.ledger.utility.PlayerNames
 import com.google.common.collect.HashMultimap
 import com.mojang.brigadier.LiteralMessage
 import com.mojang.brigadier.StringReader
@@ -43,45 +46,33 @@ object SearchParamArgument {
         paramSuggesters["before"] = Parameter(TimeParameter())
         paramSuggesters["after"] = Parameter(TimeParameter())
         paramSuggesters["rolledback"] = Parameter(RollbackStatusParameter())
+        if (ClaimCompat.available()) paramSuggesters["claim"] = Parameter(ClaimParameter())
     }
+
+    private val aliases = mapOf(
+        "item" to "object",
+        "block" to "object",
+        "entity" to "object",
+        "from" to "after",
+        "to" to "before",
+        "player" to "source",
+        "radius" to "range"
+    )
 
     fun argument(name: String): RequiredArgumentBuilder<CommandSourceStack, String> {
         return Commands.argument(name, StringArgumentType.greedyString())
             .suggests { context, builder ->
                 val input = builder.input
-                val lastSpaceIndex = input.lastIndexOf(' ')
-                val inputArr = input.toCharArray()
-                var lastColonIndex = -1
-                for (i in inputArr.indices.reversed()) {
-                    val c = inputArr[i]
-                    if (c == ':') {
-                        lastColonIndex = i
-                    } else if (lastColonIndex != -1 && c == ' ') {
-                        break
-                    }
+                val tokenStart = maxOf(input.lastIndexOf(' ') + 1, builder.start)
+                val token = input.substring(tokenStart)
+                val colonIndex = token.indexOf(':')
+                if (colonIndex == -1) {
+                    return@suggests suggestCriteria(builder.createOffset(tokenStart)).buildFuture()
                 }
-                if (lastColonIndex == -1) {
-                    val offsetBuilder = builder.createOffset(lastSpaceIndex + 1)
-                    builder.add(suggestCriteria(offsetBuilder))
-                } else {
-                    val spaceSplit = input.substring(0, lastColonIndex).split(" ").toTypedArray()
-                    val criterion = spaceSplit[spaceSplit.size - 1]
-                    val criteriaArg = input.substring(lastColonIndex + 1)
-                    return@suggests if (!paramSuggesters.containsKey(criterion)) {
-                        builder.buildFuture()
-                    } else {
-                        val suggester = paramSuggesters[criterion]
-                        val remaining = suggester!!.getRemaining(criteriaArg)
-                        if (remaining > 0) {
-                            val offsetBuilder = builder.createOffset(input.length - remaining + 1)
-                            suggestCriteria(offsetBuilder).buildFuture()
-                        } else {
-                            val offsetBuilder = builder.createOffset(lastColonIndex + 1)
-                            suggester.listSuggestions(context, offsetBuilder)
-                        }
-                    }
-                }
-                return@suggests builder.buildFuture()
+                val criterion = token.substring(0, colonIndex).lowercase()
+                val suggester = paramSuggesters[aliases[criterion] ?: criterion]
+                    ?: return@suggests builder.buildFuture()
+                suggester.listSuggestions(context, builder.createOffset(tokenStart + colonIndex + 1))
             }
     }
 
@@ -89,14 +80,29 @@ object SearchParamArgument {
     fun get(input: String, source: CommandSourceStack): ActionSearchParams {
         val reader = StringReader(input)
         val result = HashMultimap.create<String, Any>()
+        val filters = mutableListOf<Negatable<FilterWords.Filter>>()
         while (reader.canRead()) {
-            val propertyName = reader.readStringUntil(':').trim(' ')
-            val parameter = paramSuggesters[propertyName]
-                ?: throw SimpleCommandExceptionType(LiteralMessage("Unknown property value: $propertyName"))
-                    .create()
-            val value =
-                if (parameter is NegatableParameter) parameter.parseNegatable(reader) else parameter.parse(reader)
-            result.put(propertyName, value)
+            reader.skipWhitespace()
+            if (!reader.canRead()) break
+            val start = reader.cursor
+            while (reader.canRead() && reader.peek() != ':' && reader.peek() != ' ') {
+                reader.skip()
+            }
+            val word = reader.string.substring(start, reader.cursor).lowercase()
+            if (reader.canRead() && reader.peek() == ':') {
+                reader.skip()
+                val propertyName = aliases[word] ?: word
+                val parameter = paramSuggesters[propertyName]
+                    ?: throw SimpleCommandExceptionType(LiteralMessage("Unknown property value: $word"))
+                        .create()
+                val value =
+                    if (parameter is NegatableParameter) parameter.parseNegatable(reader) else parameter.parse(reader)
+                result.put(propertyName, value)
+            } else {
+                val filter = FilterWords.words[word.removePrefix("!")]
+                    ?: throw SimpleCommandExceptionType(LiteralMessage("Unknown filter: $word")).create()
+                filters.add(Negatable(filter, !word.startsWith('!')))
+            }
         }
 
         val builder = ActionSearchParams.Builder()
@@ -141,8 +147,7 @@ object SearchParamArgument {
                             builder.sourceNames!!.add(nonPlayer)
                         }
                     } else {
-                        val profile = source.server.profileCache?.get(sourceInput.property)
-                        val id = profile?.orElse(null)?.id ?: UUID.randomUUID()
+                        val id = PlayerNames.id(sourceInput.property) ?: UUID.randomUUID()
 
                         if (id != null) {
                             val playerIdEntry = Negatable(id, sourceInput.allowed)
@@ -175,8 +180,17 @@ object SearchParamArgument {
                     val rolledBack = value as Boolean
                     builder.rolledBack = rolledBack
                 }
+                "claim" -> {
+                    val chunks = builder.claimChunks ?: mutableMapOf()
+                    ClaimCompat.claimChunks(value as String).forEach { (world, claimed) ->
+                        chunks.getOrPut(world) { mutableSetOf() }.addAll(claimed)
+                    }
+                    builder.claimChunks = chunks
+                }
             }
         }
+
+        FilterWords.apply(builder, filters)
 
         return builder.build()
     }
@@ -187,13 +201,28 @@ object SearchParamArgument {
     }
 
     private fun suggestCriteria(builder: SuggestionsBuilder): SuggestionsBuilder {
+        if (builder.remaining.startsWith("!")) {
+            val negated = builder.createOffset(builder.start + 1)
+            suggestWords(negated, negated.remaining.lowercase())
+            builder.add(negated)
+            return builder
+        }
         val input = builder.remaining.lowercase()
-        for (param in paramSuggesters.keys) {
+        for (param in paramSuggesters.keys + aliases.keys) {
             if (param.startsWith(input)) {
                 builder.suggest("$param:", Component.translatable("text.ledger.parameter.$param.description"))
             }
         }
+        suggestWords(builder, input)
         return builder
+    }
+
+    private fun suggestWords(builder: SuggestionsBuilder, input: String) {
+        for (word in FilterWords.words.keys) {
+            if (word.startsWith(input)) {
+                builder.suggest(word, Component.translatable("text.ledger.filter.$word.description"))
+            }
+        }
     }
 
     private open class Parameter<T>(private val parameter: SimpleParameter<T>) {
@@ -234,8 +263,8 @@ object SearchParamArgument {
 
         @Throws(CommandSyntaxException::class)
         fun parseNegatable(reader: StringReader): Negatable<T> {
-            if (reader.string.isEmpty()) return Negatable.allow(parse(reader))
-            return if (reader.string[reader.cursor] == '!') {
+            if (!reader.canRead()) return Negatable.allow(parse(reader))
+            return if (reader.peek() == '!') {
                 reader.skip()
                 Negatable.deny(super.parse(reader))
             } else {

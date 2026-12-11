@@ -17,11 +17,17 @@ object Permissions {
 
     private fun defaultLevels(): Map<String, Int> = mapOf(
         "ledger.commands.root" to CommandConsts.PERMISSION_LEVEL,
+        "ledger.commands.debug" to CommandConsts.OP_PERMISSION_LEVEL,
         "ledger.commands.inspect" to CommandConsts.PERMISSION_LEVEL,
+        "ledger.commands.lookup" to CommandConsts.PERMISSION_LEVEL,
         "ledger.commands.player" to CommandConsts.PERMISSION_LEVEL,
         "ledger.commands.preview" to CommandConsts.PERMISSION_LEVEL,
         "ledger.commands.purge" to Ledger.config[SearchSpec.purgePermissionLevel],
         "ledger.commands.rollback" to CommandConsts.PERMISSION_LEVEL,
+        "ledger.commands.rollback.status" to CommandConsts.PERMISSION_LEVEL,
+        "ledger.commands.rollback.cancel" to CommandConsts.PERMISSION_LEVEL,
+        "ledger.commands.rollback.undo" to CommandConsts.PERMISSION_LEVEL,
+        "ledger.commands.cancel" to CommandConsts.PERMISSION_LEVEL,
         "ledger.commands.search" to CommandConsts.PERMISSION_LEVEL,
         "ledger.commands.status" to CommandConsts.PERMISSION_LEVEL,
         "ledger.commands.tp" to CommandConsts.PERMISSION_LEVEL,

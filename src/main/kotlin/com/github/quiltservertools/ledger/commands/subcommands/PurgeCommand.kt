@@ -36,10 +36,12 @@ object PurgeCommand : BuildableCommand {
         )
         Ledger.launch {
             DatabaseManager.purgeActions(params)
-            source.sendSuccess(
-                { Component.translatable("text.ledger.purge.complete").setStyle(TextColorPallet.secondary) },
-                true
-            )
+            source.server.execute {
+                source.sendSuccess(
+                    { Component.translatable("text.ledger.purge.complete").setStyle(TextColorPallet.secondary) },
+                    true
+                )
+            }
         }
         return 1
     }

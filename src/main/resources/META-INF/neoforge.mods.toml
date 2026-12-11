@@ -41,3 +41,52 @@ config="ledger.mixins.json"
     versionRange="[${kff_version},)"
     ordering="NONE"
     side="BOTH"
+
+[[dependencies.ledger]]
+    modId="carryon"
+    type="optional"
+    versionRange="*"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.ledger]]
+    modId="create"
+    type="optional"
+    versionRange="*"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.ledger]]
+    modId="ftbchunks"
+    type="optional"
+    versionRange="*"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.ledger]]
+    modId="openpartiesandclaims"
+    type="optional"
+    versionRange="*"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.ledger]]
+    modId="sophisticatedbackpacks"
+    type="optional"
+    versionRange="*"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.ledger]]
+    modId="sophisticatedstorage"
+    type="optional"
+    versionRange="*"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.ledger]]
+    modId="tensura"
+    type="optional"
+    versionRange="*"
+    ordering="NONE"
+    side="BOTH"

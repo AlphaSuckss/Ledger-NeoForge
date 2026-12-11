@@ -1,12 +1,8 @@
 package com.github.quiltservertools.ledger.mixin;
 
 import com.github.quiltservertools.ledger.callbacks.BlockBreakCallback;
-import com.github.quiltservertools.ledger.utility.PlayerCausable;
-import com.github.quiltservertools.ledger.utility.Sources;
+import com.github.quiltservertools.ledger.utility.ExplosionAttribution;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
@@ -28,27 +24,13 @@ public abstract class AbstractBlockMixin {
             )
     )
     private void ledgerBlockExplodeCallback(BlockState blockState, Level world, BlockPos blockPos, Explosion explosion, BiConsumer<ItemStack, BlockPos> biConsumer, CallbackInfo ci) {
-        LivingEntity entity;
-        if (explosion.getIndirectSourceEntity() instanceof PlayerCausable playerCausable && playerCausable.getCausingPlayer() != null) {
-            entity = playerCausable.getCausingPlayer();
-        } else {
-            entity = explosion.getIndirectSourceEntity();
-        }
-
-        String source;
-        if (explosion.getDirectSourceEntity() != null && !(explosion.getDirectSourceEntity() instanceof Player)) {
-            source = BuiltInRegistries.ENTITY_TYPE.getKey(explosion.getDirectSourceEntity().getType()).getPath();
-        } else {
-            source = Sources.EXPLOSION;
-        }
-
         BlockBreakCallback.EVENT.invoker().breakBlock(
                 world,
                 blockPos,
                 blockState,
-                world.getBlockEntity(blockPos) != null ? world.getBlockEntity(blockPos) : null,
-                source,
-                entity instanceof Player player ? player : null
+                world.getBlockEntity(blockPos),
+                ExplosionAttribution.source(explosion),
+                ExplosionAttribution.player(explosion)
         );
     }
 }

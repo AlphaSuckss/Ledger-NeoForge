@@ -35,5 +35,14 @@ object Sources {
     const val SHEAR = "shear"
     const val DYE = "dye"
     const val STATUE = "statue"
+    const val WATER = "water"
+    const val LAVA = "lava"
+    const val PISTON = "piston"
+    const val DISPENSER = "dispenser"
     const val UNKNOWN = "unknown"
+
+    val EXPLOSIONS: Set<String> = setOf(
+        EXPLOSION, "tnt", "tnt_minecart", "creeper", "end_crystal", "fireball", "small_fireball", "dragon_fireball",
+        "wither_skull", "wither", "respawn_anchor", "wind_charge", "breeze_wind_charge"
+    ) + listOf("white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black").map { "${it}_bed" }
 }

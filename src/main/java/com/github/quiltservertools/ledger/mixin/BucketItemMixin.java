@@ -3,6 +3,7 @@ package com.github.quiltservertools.ledger.mixin;
 import com.github.quiltservertools.ledger.callbacks.BlockBreakCallback;
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
 import com.github.quiltservertools.ledger.callbacks.BlockPlaceCallback;
+import com.github.quiltservertools.ledger.utility.LoggingContext;
 import com.github.quiltservertools.ledger.utility.Sources;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.core.BlockPos;
@@ -43,7 +44,7 @@ public abstract class BucketItemMixin {
         if (player != null) {
             BlockPlaceCallback.EVENT.invoker().place(world, pos, this.content.defaultFluidState().createLegacyBlock(), null, player);
         } else {
-            BlockPlaceCallback.EVENT.invoker().place(world, pos, this.content.defaultFluidState().createLegacyBlock(), null, Sources.REDSTONE);
+            BlockPlaceCallback.EVENT.invoker().place(world, pos, this.content.defaultFluidState().createLegacyBlock(), null, LoggingContext.automatedSource());
         }
     }
 
@@ -67,7 +68,7 @@ public abstract class BucketItemMixin {
                     world.getBlockState(pos),
                     world.getBlockEntity(pos),
                     world.getBlockEntity(pos),
-                    Sources.REDSTONE
+                    LoggingContext.automatedSource()
             );
         }
     }

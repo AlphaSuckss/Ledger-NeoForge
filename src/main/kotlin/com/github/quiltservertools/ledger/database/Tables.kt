@@ -12,7 +12,9 @@ import java.time.Instant
 private const val MAX_PLAYER_NAME_LENGTH = 16
 private const val MAX_ACTION_NAME_LENGTH = 16
 private const val MAX_IDENTIFIER_LENGTH = 191
-private const val MAX_SOURCE_NAME_LENGTH = 30
+internal const val MAX_SOURCE_NAME_LENGTH = 30
+
+const val TIME_INDEX = "actions_by_time"
 
 object Tables {
     object Players : IntIdTable("players") {
@@ -28,7 +30,7 @@ object Tables {
         var firstJoin by Players.firstJoin
         var lastJoin by Players.lastJoin
 
-        companion object : IntEntityClass<Player>(Players)
+        companion object : IntEntityClass<Player>(Players, Player::class.java, ::Player)
     }
 
     object ActionIdentifiers : IntIdTable() {
@@ -38,7 +40,7 @@ object Tables {
     class ActionIdentifier(id: EntityID<Int>) : IntEntity(id) {
         var identifier by ActionIdentifiers.actionIdentifier
 
-        companion object : IntEntityClass<ActionIdentifier>(ActionIdentifiers)
+        companion object : IntEntityClass<ActionIdentifier>(ActionIdentifiers, ActionIdentifier::class.java, ::ActionIdentifier)
     }
 
     object ObjectIdentifiers : IntIdTable() {
@@ -50,7 +52,7 @@ object Tables {
     class ObjectIdentifier(id: EntityID<Int>) : IntEntity(id) {
         var identifier by ObjectIdentifiers.identifier.transform({ it.toString() }, { ResourceLocation.tryParse(it)!! })
 
-        companion object : IntEntityClass<ObjectIdentifier>(ObjectIdentifiers)
+        companion object : IntEntityClass<ObjectIdentifier>(ObjectIdentifiers, ObjectIdentifier::class.java, ::ObjectIdentifier)
     }
 
     object Actions : IntIdTable("actions") {
@@ -62,16 +64,19 @@ object Tables {
         val world = reference("world_id", Worlds.id)
         val objectId = reference("object_id", ObjectIdentifiers.id).index()
         val oldObjectId = reference("old_object_id", ObjectIdentifiers.id).index()
-        val blockState = text("block_state").nullable()
-        val oldBlockState = text("old_block_state").nullable()
+        val blockState = largeText("block_state").nullable()
+        val oldBlockState = largeText("old_block_state").nullable()
         val sourceName = reference("source", Sources.id).index()
         val sourcePlayer = optReference("player_id", Players.id).index()
-        val extraData = text("extra_data").nullable()
+        val extraData = largeText("extra_data").nullable()
         val rolledBack = bool("rolled_back").clientDefault { false }
 
         init {
             index("actions_by_location", false, x, y, z, world)
+            index(TIME_INDEX, false, timestamp)
         }
+
+        val timeIndex get() = indices.first { it.indexName == TIME_INDEX }
     }
 
     class Action(id: EntityID<Int>) : IntEntity(id) {
@@ -90,7 +95,7 @@ object Tables {
         var extraData by Actions.extraData
         var rolledBack by Actions.rolledBack
 
-        companion object : IntEntityClass<Action>(Actions)
+        companion object : IntEntityClass<Action>(Actions, Action::class.java, ::Action)
     }
 
     object Sources : IntIdTable("sources") {
@@ -100,7 +105,7 @@ object Tables {
     class Source(id: EntityID<Int>) : IntEntity(id) {
         var name by Sources.name
 
-        companion object : IntEntityClass<Source>(Sources)
+        companion object : IntEntityClass<Source>(Sources, Source::class.java, ::Source)
     }
 
     object Worlds : IntIdTable("worlds") {
@@ -110,6 +115,6 @@ object Tables {
     class World(id: EntityID<Int>) : IntEntity(id) {
         var identifier by Worlds.identifier.transform({ it.toString() }, { ResourceLocation.tryParse(it)!! })
 
-        companion object : IntEntityClass<World>(Worlds)
+        companion object : IntEntityClass<World>(Worlds, World::class.java, ::World)
     }
 }

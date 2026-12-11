@@ -51,11 +51,8 @@ data class InspectC2SPacket(val pos: BlockPos, val pages: Int) : CustomPacketPay
 
             Ledger.launch {
                 val results = player.getInspectResults(payload.pos)
-                for (i in 1..payload.pages) {
-                    val page = DatabaseManager.searchActions(results.searchParams, i)
-                    page.actions.forEach { action ->
-                        PacketDistributor.sendToPlayer(player, ActionS2CPacket(action))
-                    }
+                DatabaseManager.forEachSearchChunk(results.searchParams, 1, minOf(payload.pages, results.pages)) {
+                    it.forEach { action -> PacketDistributor.sendToPlayer(player, ActionS2CPacket(action)) }
                 }
                 ResponseS2CPacket.sendResponse(
                     ResponseContent(LedgerPacketTypes.INSPECT_POS.id, ResponseCodes.COMPLETED.code),

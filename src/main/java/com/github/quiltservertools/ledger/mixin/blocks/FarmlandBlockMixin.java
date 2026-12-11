@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.blocks;
 
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
+import com.github.quiltservertools.ledger.utility.LoggingContext;
 import com.github.quiltservertools.ledger.utility.Sources;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
@@ -19,7 +20,14 @@ public abstract class FarmlandBlockMixin {
 
     @Inject(method = "turnToDirt", at = @At("HEAD"))
     private static void logSetToDirt(Entity entity, BlockState blockState, Level world, BlockPos pos, CallbackInfo ci) {
-        if (entity instanceof Player player) {
+        if (world.isClientSide) return;
+        if (entity == null) {
+            BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, blockState, Blocks.DIRT.defaultBlockState(), null, null, Sources.DRY);
+            return;
+        }
+        if (!LoggingContext.farmlandTrample()) return;
+        Player player = entity instanceof Player entityPlayer ? entityPlayer : entity.getControllingPassenger() instanceof Player rider ? rider : null;
+        if (player != null) {
             BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, blockState, Blocks.DIRT.defaultBlockState(), null, null, Sources.TRAMPLE, player);
         } else {
             BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, blockState, Blocks.DIRT.defaultBlockState(), null, null, Sources.TRAMPLE);

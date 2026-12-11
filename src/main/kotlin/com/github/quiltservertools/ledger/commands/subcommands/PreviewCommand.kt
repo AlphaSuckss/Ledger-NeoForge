@@ -3,15 +3,14 @@ package com.github.quiltservertools.ledger.commands.subcommands
 import com.github.quiltservertools.ledger.Ledger
 import com.github.quiltservertools.ledger.actionutils.ActionSearchParams
 import com.github.quiltservertools.ledger.actionutils.Preview
+import com.github.quiltservertools.ledger.actionutils.RollbackChoice
+import com.github.quiltservertools.ledger.actionutils.RollbackManager
 import com.github.quiltservertools.ledger.commands.BuildableCommand
 import com.github.quiltservertools.ledger.commands.CommandConsts
 import com.github.quiltservertools.ledger.commands.arguments.SearchParamArgument
-import com.github.quiltservertools.ledger.database.DatabaseManager
 import com.github.quiltservertools.ledger.platform.Permissions
 import com.github.quiltservertools.ledger.utility.Context
 import com.github.quiltservertools.ledger.utility.LiteralNode
-import com.github.quiltservertools.ledger.utility.MessageUtils
-import kotlinx.coroutines.launch
 import net.minecraft.commands.Commands
 import net.minecraft.network.chat.Component
 
@@ -24,11 +23,8 @@ object PreviewCommand : BuildableCommand {
                 .then(
                     SearchParamArgument.argument(CommandConsts.PARAMS)
                         .executes {
-                            preview(
-                                it,
-                                SearchParamArgument.get(it, CommandConsts.PARAMS),
-                                Preview.Type.ROLLBACK
-                            )
+                            val (params, mobs) = RollbackCommand.readParams(it)
+                            preview(it, params, Preview.Type.ROLLBACK, mobs)
                         }
                 )
             )
@@ -37,11 +33,8 @@ object PreviewCommand : BuildableCommand {
                 .then(
                     SearchParamArgument.argument(CommandConsts.PARAMS)
                         .executes {
-                            preview(
-                                it,
-                                SearchParamArgument.get(it, CommandConsts.PARAMS),
-                                Preview.Type.RESTORE
-                            )
+                            val (params, mobs) = RollbackCommand.readParams(it)
+                            preview(it, params, Preview.Type.RESTORE, mobs)
                         }
                 )
             )
@@ -50,22 +43,11 @@ object PreviewCommand : BuildableCommand {
             .build()
     }
 
-    private fun preview(context: Context, params: ActionSearchParams, type: Preview.Type): Int {
+    private fun preview(context: Context, params: ActionSearchParams, type: Preview.Type, mobs: Boolean): Int {
         val source = context.source
         val player = source.playerOrException
         params.ensureSpecific()
-        Ledger.launch {
-            MessageUtils.warnBusy(source)
-            val actions = DatabaseManager.previewActions(params, type)
-
-            if (actions.isEmpty()) {
-                source.sendFailure(Component.translatable("error.ledger.command.no_results"))
-                return@launch
-            }
-
-            Ledger.previewCache[player.uuid]?.cancel(player)
-            Ledger.previewCache[player.uuid] = Preview(params, actions, player, type)
-        }
+        RollbackManager.prepare(source, type, params, mobs, player)
         return 1
     }
 
@@ -73,8 +55,10 @@ object PreviewCommand : BuildableCommand {
         val uuid = context.source.playerOrException.uuid
 
         if (Ledger.previewCache.containsKey(uuid)) {
-            Ledger.previewCache[uuid]?.apply(context)
-            Ledger.previewCache.remove(uuid)
+            if (RollbackManager.hasPending(context.source)) {
+                return RollbackManager.confirm(context.source, RollbackChoice.CONFIRM)
+            }
+            Ledger.previewCache.remove(uuid)?.apply(context)
         } else {
             context.source.sendFailure(Component.translatable("error.ledger.no_preview"))
             return -1
@@ -89,6 +73,7 @@ object PreviewCommand : BuildableCommand {
         if (Ledger.previewCache.containsKey(uuid)) {
             Ledger.previewCache[uuid]?.cancel(context.source.playerOrException)
             Ledger.previewCache.remove(uuid)
+            RollbackManager.discard(context.source, true)
         } else {
             context.source.sendFailure(Component.translatable("error.ledger.no_preview"))
             return -1

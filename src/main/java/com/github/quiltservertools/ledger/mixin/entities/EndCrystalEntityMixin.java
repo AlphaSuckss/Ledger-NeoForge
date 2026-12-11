@@ -29,6 +29,10 @@ public abstract class EndCrystalEntityMixin implements PlayerCausable {
             this.causingPlayer = player;
         } else if (source.getDirectEntity() instanceof Projectile projectile && projectile.getOwner() instanceof Player player) {
             this.causingPlayer = player;
+        } else if (source.getEntity() instanceof Player player) {
+            this.causingPlayer = player;
+        } else if (source.getDirectEntity() instanceof PlayerCausable causable && causable.getCausingPlayer() != null) {
+            this.causingPlayer = causable.getCausingPlayer();
         }
     }
 }

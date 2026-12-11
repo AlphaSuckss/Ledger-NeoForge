@@ -74,8 +74,8 @@ public abstract class ItemFrameEntityMixin {
 
     @Inject(method = "survives", at = @At(value = "RETURN"))
     private void ledgerItemFrameKill(CallbackInfoReturnable<Boolean> cir) {
-        if (cir.getReturnValue() == Boolean.FALSE) {
-            Entity entity = (Entity) (Object) this;
+        Entity entity = (Entity) (Object) this;
+        if (cir.getReturnValue() == Boolean.FALSE && !entity.level().isClientSide && !entity.isRemoved() && entity.level().getEntity(entity.getId()) == entity) {
             EntityKillCallback.EVENT.invoker().kill(entity.level(), entity.blockPosition(), entity, entity.damageSources().magic());
         }
     }

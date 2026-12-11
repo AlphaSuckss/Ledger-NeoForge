@@ -5,15 +5,13 @@ import com.github.quiltservertools.ledger.commands.CommandConsts
 import com.github.quiltservertools.ledger.logInfo
 import com.github.quiltservertools.ledger.network.Networking
 import com.github.quiltservertools.ledger.network.Networking.enableNetworking
-import com.github.quiltservertools.ledger.network.packet.LedgerPacketTypes
+import com.github.quiltservertools.ledger.network.packet.handshake.HandshakeChannel
 import com.github.quiltservertools.ledger.network.packet.handshake.HandshakeContent
 import com.github.quiltservertools.ledger.network.packet.handshake.ModInfo
 import com.github.quiltservertools.ledger.platform.Permissions
 import com.github.quiltservertools.ledger.registry.ActionRegistry
 import net.minecraft.nbt.CompoundTag
-import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.network.chat.Component
-import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.server.level.ServerPlayer
 import net.neoforged.neoforge.network.PacketDistributor
@@ -22,14 +20,9 @@ import net.neoforged.neoforge.network.handling.IPayloadHandler
 import java.util.*
 
 data class HandshakeC2SPacket(val nbt: CompoundTag?) : CustomPacketPayload {
-    override fun type() = ID
+    override fun type() = HandshakeChannel.ID
 
     companion object : IPayloadHandler<HandshakeC2SPacket> {
-        val ID: CustomPacketPayload.Type<HandshakeC2SPacket> = CustomPacketPayload.Type(LedgerPacketTypes.HANDSHAKE.id)
-        val CODEC: StreamCodec<FriendlyByteBuf, HandshakeC2SPacket> = CustomPacketPayload.codec({ _, _ -> TODO() }, {
-            HandshakeC2SPacket(it.readNbt())
-        })
-
         override fun handle(payload: HandshakeC2SPacket, context: IPayloadContext) {
             val player = context.player() as ServerPlayer
             if (!Permissions.check(player, "ledger.networking", CommandConsts.PERMISSION_LEVEL)) return

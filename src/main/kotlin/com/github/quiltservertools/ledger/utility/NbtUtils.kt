@@ -12,6 +12,7 @@ import net.minecraft.util.datafix.DataFixers
 import net.minecraft.util.datafix.fixes.References
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.block.state.BlockState
+import java.util.concurrent.ConcurrentHashMap
 import net.minecraft.nbt.NbtUtils as McNbtUtils
 
 const val ITEM_NBT_DATA_VERSION = 3817
@@ -21,8 +22,28 @@ const val PROPERTIES = "Properties"
 const val COUNT_PRE_1_20_5 = "Count"
 const val COUNT = "count"
 const val UUID = "UUID"
+private const val MAX_PARSED_STATES = 4096
 
 object NbtUtils {
+    private const val NO_PROPERTIES = ""
+    private val stateStrings = ConcurrentHashMap<BlockState, String>()
+    private val parsedStates = ConcurrentHashMap<ResourceLocation, ConcurrentHashMap<String, BlockState>>()
+
+    fun blockStateString(state: BlockState): String? {
+        val cached = stateStrings[state] ?: (blockStateToProperties(state)?.asString ?: NO_PROPERTIES).also {
+            stateStrings[state] = it
+        }
+        return cached.ifEmpty { null }
+    }
+
+    fun parseBlockState(properties: String, name: ResourceLocation): BlockState {
+        val byName = parsedStates.computeIfAbsent(name) { ConcurrentHashMap() }
+        byName[properties]?.let { return it }
+        val state = blockStateFromProperties(TagParser.parseTag(properties), name)
+        if (byName.size < MAX_PARSED_STATES) byName[properties] = state
+        return state
+    }
+
     fun blockStateToProperties(state: BlockState): CompoundTag? {
         val stateTag = McNbtUtils.writeBlockState(state)
         if (state.block.defaultBlockState() == state) return null

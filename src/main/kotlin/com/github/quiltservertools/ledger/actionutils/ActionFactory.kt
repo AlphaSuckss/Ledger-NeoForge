@@ -4,17 +4,25 @@ import com.github.quiltservertools.ledger.actions.ActionType
 import com.github.quiltservertools.ledger.actions.BlockBreakActionType
 import com.github.quiltservertools.ledger.actions.BlockChangeActionType
 import com.github.quiltservertools.ledger.actions.BlockPlaceActionType
+import com.github.quiltservertools.ledger.actions.BookEditActionType
 import com.github.quiltservertools.ledger.actions.EntityChangeActionType
 import com.github.quiltservertools.ledger.actions.EntityKillActionType
+import com.github.quiltservertools.ledger.actions.EntityLostActionType
+import com.github.quiltservertools.ledger.actions.EntitySpawnActionType
+import com.github.quiltservertools.ledger.actions.EntityTameActionType
 import com.github.quiltservertools.ledger.actions.ItemDropActionType
 import com.github.quiltservertools.ledger.actions.ItemInsertActionType
 import com.github.quiltservertools.ledger.actions.ItemPickUpActionType
 import com.github.quiltservertools.ledger.actions.ItemRemoveActionType
+import com.github.quiltservertools.ledger.actions.PlayerDeathActionType
+import com.github.quiltservertools.ledger.actions.SignEditActionType
+import com.github.quiltservertools.ledger.config.LedgerSettings
 import com.github.quiltservertools.ledger.utility.NbtUtils
 import com.github.quiltservertools.ledger.utility.Sources
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.CompoundTag
+import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.item.ItemEntity
@@ -24,6 +32,8 @@ import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.state.BlockState
+import java.util.UUID
+import com.github.quiltservertools.ledger.utility.UUID as UUID_KEY
 
 object ActionFactory {
     fun blockBreakAction(
@@ -93,9 +103,18 @@ object ActionFactory {
         action.world = world.dimension().location()
         action.objectIdentifier = BuiltInRegistries.BLOCK.getKey(state.block)
         action.oldObjectIdentifier = BuiltInRegistries.BLOCK.getKey(oldState.block)
-        action.objectState = NbtUtils.blockStateToProperties(state)?.asString
-        action.oldObjectState = NbtUtils.blockStateToProperties(oldState)?.asString
         action.sourceName = source
+        if (LedgerSettings.isTargetBlacklisted(
+                action.identifier,
+                action.objectIdentifier,
+                action.oldObjectIdentifier,
+                action.world
+            )
+        ) {
+            return
+        }
+        action.objectState = NbtUtils.blockStateString(state)
+        action.oldObjectState = NbtUtils.blockStateString(oldState)
         action.extraData = entity?.saveWithoutMetadata(world.registryAccess())?.asString
     }
 
@@ -110,10 +129,11 @@ object ActionFactory {
         world: Level,
         stack: ItemStack,
         pos: BlockPos,
-        source: Player
+        source: Player,
+        sourceName: String = Sources.PLAYER
     ): ItemInsertActionType {
         val action = ItemInsertActionType()
-        setItemData(action, pos, world, stack, Sources.PLAYER)
+        setItemData(action, pos, world, stack, sourceName)
         action.sourceProfile = source.gameProfile
 
         return action
@@ -130,10 +150,11 @@ object ActionFactory {
         world: Level,
         stack: ItemStack,
         pos: BlockPos,
-        source: Player
+        source: Player,
+        sourceName: String = Sources.PLAYER
     ): ItemRemoveActionType {
         val action = ItemRemoveActionType()
-        setItemData(action, pos, world, stack, Sources.PLAYER)
+        setItemData(action, pos, world, stack, sourceName)
         action.sourceProfile = source.gameProfile
 
         return action
@@ -182,6 +203,43 @@ object ActionFactory {
         return action
     }
 
+    fun signEditAction(
+        world: Level,
+        pos: BlockPos,
+        state: BlockState,
+        oldBlockEntity: BlockEntity,
+        newBlockEntity: BlockEntity,
+        source: String,
+        player: Player?
+    ): SignEditActionType {
+        val action = SignEditActionType()
+        setBlockData(action, pos, world, state, state, source)
+        val registries = world.registryAccess()
+        val data = CompoundTag()
+        data.put(SignEditActionType.OLD_TEXT, oldBlockEntity.saveWithoutMetadata(registries))
+        data.put(SignEditActionType.NEW_TEXT, newBlockEntity.saveWithoutMetadata(registries))
+        action.extraData = data.asString
+        action.sourceProfile = player?.gameProfile
+        return action
+    }
+
+    fun bookEditAction(player: Player, oldStack: ItemStack, newStack: ItemStack): BookEditActionType {
+        val action = BookEditActionType()
+        val world = player.level()
+        val registries = world.registryAccess()
+        action.pos = player.blockPosition()
+        action.world = world.dimension().location()
+        action.objectIdentifier = BuiltInRegistries.ITEM.getKey(newStack.item)
+        action.oldObjectIdentifier = BuiltInRegistries.ITEM.getKey(oldStack.item)
+        action.sourceName = Sources.PLAYER
+        action.sourceProfile = player.gameProfile
+        val data = CompoundTag()
+        data.put(BookEditActionType.OLD_BOOK, oldStack.save(registries))
+        data.put(BookEditActionType.NEW_BOOK, newStack.save(registries))
+        action.extraData = data.asString
+        return action
+    }
+
     private fun setItemData(
         action: ActionType,
         pos: BlockPos,
@@ -196,9 +254,72 @@ object ActionFactory {
         action.extraData = stack.save(world.registryAccess())?.asString
     }
 
-    fun entityKillAction(world: Level, pos: BlockPos, entity: Entity, cause: DamageSource): EntityKillActionType {
+    fun entityKillAction(world: Level, pos: BlockPos, entity: Entity, cause: DamageSource): EntityKillActionType =
+        setKillData(EntityKillActionType(), world, pos, entity, cause)
+
+    fun entityLostAction(
+        world: Level,
+        pos: BlockPos,
+        entity: Entity,
+        cause: DamageSource,
+        owner: UUID
+    ): EntityLostActionType {
+        val action = setKillData(EntityLostActionType(), world, pos, entity, cause)
+        action.objectState = owner.toString()
+        return action
+    }
+
+    fun entitySpawnAction(world: Level, entity: Entity, player: Player?, source: String): EntitySpawnActionType {
+        val action = EntitySpawnActionType()
+        setEntityData(action, entity.blockPosition(), world, entity, source)
+        action.sourceProfile = player?.gameProfile
+        return action
+    }
+
+    fun entityTameAction(entity: Entity, player: Player): EntityTameActionType {
+        val action = EntityTameActionType()
+        action.pos = entity.blockPosition()
+        action.world = entity.level().dimension().location()
+        action.objectIdentifier = BuiltInRegistries.ENTITY_TYPE.getKey(entity.type)
+        action.sourceName = Sources.PLAYER
+        action.sourceProfile = player.gameProfile
+        action.extraData = CompoundTag().apply { putUUID(UUID_KEY, entity.uuid) }.asString
+        return action
+    }
+
+    fun playerDeathAction(player: Player, cause: DamageSource): PlayerDeathActionType {
+        val action = PlayerDeathActionType()
+        val killer = cause.entity ?: player.killCredit
+        val causeId = cause.typeHolder().unwrapKey().map { it.location() }
+            .orElse(ResourceLocation.withDefaultNamespace(cause.msgId))
+
+        action.pos = player.blockPosition()
+        action.world = player.level().dimension().location()
+        action.sourceName = Sources.PLAYER
+        action.sourceProfile = player.gameProfile
+        action.objectIdentifier = killer?.let { BuiltInRegistries.ENTITY_TYPE.getKey(it.type) } ?: causeId
+
+        val tag = CompoundTag()
+        tag.putString(PlayerDeathActionType.CAUSE, causeId.toString())
+        tag.putString(PlayerDeathActionType.MESSAGE, player.combatTracker.deathMessage.string)
+        if (killer != null) {
+            tag.putBoolean(PlayerDeathActionType.BY_ENTITY, true)
+            if (killer is Player || killer.hasCustomName()) {
+                tag.putString(PlayerDeathActionType.KILLER, killer.name.string)
+            }
+        }
+        action.extraData = tag.asString
+        return action
+    }
+
+    private fun <T : ActionType> setKillData(
+        action: T,
+        world: Level,
+        pos: BlockPos,
+        entity: Entity,
+        cause: DamageSource
+    ): T {
         val killer = cause.entity
-        val action = EntityKillActionType()
 
         when {
             killer is Player -> {

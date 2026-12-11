@@ -60,11 +60,10 @@ data class SearchC2SPacket(val args: String, val pages: Int) : CustomPacketPaylo
                 MessageUtils.warnBusy(source)
                 val results = DatabaseManager.searchActions(params, 1)
 
-                for (i in 1..payload.pages) {
-                    val page = DatabaseManager.searchActions(results.searchParams, i)
+                if (payload.pages > 0) {
                     MessageUtils.sendSearchResults(
                         source,
-                        page,
+                        results,
                         Component.translatable(
                             "text.ledger.header.search"
                         ).setStyle(TextColorPallet.primary)

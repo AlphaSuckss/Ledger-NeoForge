@@ -2,12 +2,14 @@ package com.github.quiltservertools.ledger.listeners
 
 import com.github.quiltservertools.ledger.Ledger
 import com.github.quiltservertools.ledger.actionutils.ActionFactory
+import com.github.quiltservertools.ledger.callbacks.BookEditCallback
 import com.github.quiltservertools.ledger.callbacks.ItemDropCallback
 import com.github.quiltservertools.ledger.callbacks.ItemPickUpCallback
 import com.github.quiltservertools.ledger.database.ActionQueueService
 import com.github.quiltservertools.ledger.database.DatabaseManager
 import com.github.quiltservertools.ledger.network.Networking.disableNetworking
 import com.github.quiltservertools.ledger.platform.PlayerBlockBreakCallback
+import com.github.quiltservertools.ledger.utility.LoggingContext
 import com.github.quiltservertools.ledger.utility.inspectBlock
 import com.github.quiltservertools.ledger.utility.isInspecting
 import kotlinx.coroutines.launch
@@ -18,6 +20,7 @@ import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.entity.item.ItemEntity
 import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.context.BlockPlaceContext
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.entity.BlockEntity
@@ -34,6 +37,7 @@ fun registerPlayerListeners() {
     NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.RightClickBlock::class.java, ::onUseBlock)
     ItemPickUpCallback.EVENT.register(::onItemPickUp)
     ItemDropCallback.EVENT.register(::onItemDrop)
+    BookEditCallback.EVENT.register(::onBookEdit)
 }
 
 fun onLeave(player: ServerPlayer) {
@@ -124,4 +128,13 @@ private fun onItemDrop(
     player: Player
 ) {
     ActionQueueService.addToQueue(ActionFactory.itemDropAction(entity, player))
+}
+
+private fun onBookEdit(
+    player: Player,
+    oldStack: ItemStack,
+    newStack: ItemStack
+) {
+    if (!LoggingContext.bookEdits()) return
+    ActionQueueService.addToQueue(ActionFactory.bookEditAction(player, oldStack, newStack))
 }
