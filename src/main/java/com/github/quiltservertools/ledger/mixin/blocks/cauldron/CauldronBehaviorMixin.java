@@ -33,19 +33,11 @@ public interface CauldronBehaviorMixin {
         ledgerLogFillCauldron(world, pos, world.getBlockState(pos), state, player);
     }
 
-    @Inject(method = "lambda$bootStrap$11", at = @At(value = "INVOKE",
+    @Inject(method = {"lambda$bootStrap$1", "lambda$bootStrap$5", "lambda$bootStrap$7", "lambda$bootStrap$11"}, require = 0, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/Level;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z",
             shift = At.Shift.AFTER))
-    private static void ledgerLogBottleFillWaterCauldron(BlockState state, Level world, BlockPos pos,
-                                                         Player player, InteractionHand hand, ItemStack stack, CallbackInfoReturnable<ItemInteractionResult> cir) {
-        ledgerLogFillCauldron(world, pos, state, world.getBlockState(pos), player);
-    }
-
-    @Inject(method = "lambda$bootStrap$7", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/Level;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z",
-            shift = At.Shift.AFTER))
-    private static void ledgerLogBottleFillEmptyCauldron(BlockState state, Level world, BlockPos pos,
-                                                         Player player, InteractionHand hand, ItemStack stack, CallbackInfoReturnable<ItemInteractionResult> cir) {
+    private static void ledgerLogBottleFillCauldron(BlockState state, Level world, BlockPos pos,
+                                                    Player player, InteractionHand hand, ItemStack stack, CallbackInfoReturnable<ItemInteractionResult> cir) {
         ledgerLogFillCauldron(world, pos, state, world.getBlockState(pos), player);
     }
 
