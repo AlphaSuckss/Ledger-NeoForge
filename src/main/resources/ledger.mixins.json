@@ -93,6 +93,7 @@
         "compat.create.HarvesterMovementBehaviourMixin",
         "compat.create.SmartBlockEntityTickerMixin",
         "compat.neoforge.FakePlayerMixin",
+        "compat.portablemobs.PortableMobItemMixin",
         "entities.ArmorStandEntityMixin",
         "entities.CatEntityMixin",
         "entities.CreeperEntityMixin",

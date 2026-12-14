@@ -57,6 +57,13 @@ config="ledger.mixins.json"
     side="BOTH"
 
 [[dependencies.ledger]]
+    modId="portablemobs"
+    type="optional"
+    versionRange="*"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.ledger]]
     modId="ftbchunks"
     type="optional"
     versionRange="*"

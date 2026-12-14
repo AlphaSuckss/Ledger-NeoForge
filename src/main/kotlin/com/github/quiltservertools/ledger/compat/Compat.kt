@@ -4,6 +4,8 @@ import com.github.quiltservertools.ledger.compat.carryon.CarryOnPickupActionType
 import com.github.quiltservertools.ledger.compat.carryon.CarryOnPlaceActionType
 import com.github.quiltservertools.ledger.compat.create.ContraptionMoveActionType
 import com.github.quiltservertools.ledger.compat.create.CreateCompat
+import com.github.quiltservertools.ledger.compat.portablemobs.PortableMobsCaptureActionType
+import com.github.quiltservertools.ledger.compat.portablemobs.PortableMobsReleaseActionType
 import com.github.quiltservertools.ledger.compat.storage.VirtualContainers
 import com.github.quiltservertools.ledger.compat.storage.VirtualItemInsertActionType
 import com.github.quiltservertools.ledger.compat.storage.VirtualItemRemoveActionType
@@ -24,6 +26,7 @@ object Compat {
     const val CREATE = "create"
     const val FTB_CHUNKS = "ftbchunks"
     const val OPEN_PARTIES = "openpartiesandclaims"
+    const val PORTABLE_MOBS = "portablemobs"
     const val TENSURA = "tensura"
 
     private val loaded = ConcurrentHashMap<String, Boolean>()
@@ -49,6 +52,11 @@ object Compat {
         }
         if (isLoaded(FTB_CHUNKS)) logInfo("FTB Chunks compat active")
         if (isLoaded(OPEN_PARTIES)) logInfo("Open Parties and Claims compat active")
+        if (isLoaded(PORTABLE_MOBS)) {
+            ActionRegistry.registerActionType { PortableMobsCaptureActionType() }
+            ActionRegistry.registerActionType { PortableMobsReleaseActionType() }
+            logInfo("Portable Mobs compat active")
+        }
         if (isLoaded(TENSURA)) {
             ActionRegistry.registerActionType { TensuraActionType() }
             try {

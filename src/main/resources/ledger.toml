@@ -145,6 +145,8 @@ create = true
 ftbChunks = true
 # Show Open Parties and Claims owners and allow the claim: search filter
 openPartiesAndClaims = true
+# Log mobs captured and released with Portable Mobs capture cells
+portableMobs = true
 # Log item changes in menus from the mods in virtualContainerMods (backpacks, modded storage)
 virtualContainers = true
 virtualContainerMods = ["sophisticatedstorage", "sophisticatedbackpacks"]

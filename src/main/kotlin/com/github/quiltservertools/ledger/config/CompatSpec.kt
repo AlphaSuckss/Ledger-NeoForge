@@ -9,6 +9,7 @@ object CompatSpec : ConfigSpec() {
     val create by optional(true)
     val ftbChunks by optional(true)
     val openPartiesAndClaims by optional(true)
+    val portableMobs by optional(true)
     val virtualContainers by optional(true)
     val virtualContainerMods by optional(listOf("sophisticatedstorage", "sophisticatedbackpacks"))
     val tensura by optional(true)

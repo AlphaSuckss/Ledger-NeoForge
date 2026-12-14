@@ -155,6 +155,8 @@
     "text.ledger.action.carryon-pickup": "picked up",
     "text.ledger.action.carryon-place": "set down",
     "text.ledger.action.contraption-move": "moved",
+    "text.ledger.action.mob-capture": "captured",
+    "text.ledger.action.mob-release": "released",
     "text.ledger.action.virtual-insert": "added",
     "text.ledger.action.virtual-remove": "removed",
     "text.ledger.action.tensura.use": "used skill",

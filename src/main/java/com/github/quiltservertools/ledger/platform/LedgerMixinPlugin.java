@@ -15,7 +15,8 @@ public class LedgerMixinPlugin implements IMixinConfigPlugin {
     private static final String COMPAT_PACKAGE = ".mixin.compat.";
     private static final Map<String, String> COMPAT_MODS = Map.of(
             "carryon", "carryon",
-            "create", "create"
+            "create", "create",
+            "portablemobs", "portablemobs"
     );
 
     @Override
