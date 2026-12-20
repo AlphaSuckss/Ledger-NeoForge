@@ -7,6 +7,7 @@ import com.github.quiltservertools.ledger.callbacks.EntitySpawnCallback
 import com.github.quiltservertools.ledger.config.ActionsSpec
 import com.github.quiltservertools.ledger.config.LedgerSettings
 import com.github.quiltservertools.ledger.database.ActionQueueService
+import com.github.quiltservertools.ledger.logWarn
 import com.github.quiltservertools.ledger.utility.DeathDrops
 import net.minecraft.core.BlockPos
 import net.minecraft.nbt.CompoundTag
@@ -65,7 +66,11 @@ private fun onSpawn(world: Level, entity: Entity, player: Player?, source: Strin
 private fun onPlayerDeath(event: LivingDeathEvent) {
     val player = event.entity as? ServerPlayer ?: return
     if (!LedgerSettings.flag(ActionsSpec.trackPlayerDeaths)) return
-    ActionQueueService.addToQueue(ActionFactory.playerDeathAction(player, event.source))
+    try {
+        ActionQueueService.addToQueue(ActionFactory.playerDeathAction(player, event.source))
+    } catch (e: Exception) {
+        logWarn("Failed to log the death of ${player.scoreboardName}", e)
+    }
 }
 
 private fun onTame(event: AnimalTameEvent) {
