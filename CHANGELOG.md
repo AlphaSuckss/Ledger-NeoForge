@@ -2,6 +2,15 @@
 
 Every change to Neo-Ledger, newest first. Versions follow the Ledger release the port is based on.
 
+## 1.3.5 update (2026-12-19)
+
+### Added
+- NeoForge 1.21.1: mobs captured and released with Portable Mobs are logged as `mob-capture` and `mob-release`.
+
+### Fixed
+- Players who died to fire, `/kill`, the void, suffocation and some other causes were stuck at 0 health and lost their items, because logging the death failed. An error while logging a death can no longer stop the death.
+- NeoForge 1.21.1: servers crashed at startup because the cauldron hook used names that only exist in development.
+
 ## 1.3.5 update (2026-12-11)
 
 ### Versions

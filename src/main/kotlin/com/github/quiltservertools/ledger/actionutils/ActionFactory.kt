@@ -19,6 +19,7 @@ import com.github.quiltservertools.ledger.actions.SignEditActionType
 import com.github.quiltservertools.ledger.config.LedgerSettings
 import com.github.quiltservertools.ledger.utility.NbtUtils
 import com.github.quiltservertools.ledger.utility.Sources
+import net.minecraft.Util
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.CompoundTag
@@ -291,7 +292,9 @@ object ActionFactory {
         val action = PlayerDeathActionType()
         val killer = cause.entity ?: player.killCredit
         val causeId = cause.typeHolder().unwrapKey().map { it.location() }
-            .orElse(ResourceLocation.withDefaultNamespace(cause.msgId))
+            .orElseGet {
+                ResourceLocation.withDefaultNamespace(Util.sanitizeName(cause.msgId, ResourceLocation::validPathChar))
+            }
 
         action.pos = player.blockPosition()
         action.world = player.level().dimension().location()
