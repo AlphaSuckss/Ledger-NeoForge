@@ -292,7 +292,7 @@ object ActionFactory {
         val action = PlayerDeathActionType()
         val killer = cause.entity ?: player.killCredit
         val causeId = cause.typeHolder().unwrapKey().map { it.location() }
-            .orElse(ResourceLocation.withDefaultNamespace(cause.msgId))
+            .orElseGet { ResourceLocation.withDefaultNamespace(cause.msgId.lowercase().filter(ResourceLocation::validPathChar)) }
 
         action.pos = player.blockPosition()
         action.world = player.level().dimension().location()
