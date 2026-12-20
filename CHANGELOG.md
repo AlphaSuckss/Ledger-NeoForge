@@ -2,6 +2,11 @@
 
 Every change to Neo-Ledger, newest first. Versions follow the Ledger release the port is based on.
 
+## 1.3.5 update (2026-12-19)
+
+### Fixed
+- Players who died to fire, `/kill`, the void, suffocation and some other causes were stuck at 0 health and lost their items, because logging the death failed. An error while logging a death can no longer stop the death.
+
 ## 1.3.5 update (2026-12-11)
 
 ### Versions
