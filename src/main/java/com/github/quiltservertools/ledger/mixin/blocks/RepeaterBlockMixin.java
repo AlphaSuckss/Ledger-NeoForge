@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.blocks;
 
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.Sources;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
@@ -25,6 +26,10 @@ public abstract class RepeaterBlockMixin {
 
     @Inject(method = "useWithoutItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
     public void logRepeaterInteraction(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hit, CallbackInfoReturnable<InteractionResult> cir) {
-        BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, state, state.cycle(DELAY), null, null, Sources.INTERACT, player);
+        try {
+            BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, state, state.cycle(DELAY), null, null, Sources.INTERACT, player);
+        } catch (Throwable t) {
+            Guard.report("RepeaterBlockMixin", t);
+        }
     }
 }

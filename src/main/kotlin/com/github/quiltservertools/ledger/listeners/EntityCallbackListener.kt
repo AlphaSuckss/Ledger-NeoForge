@@ -9,6 +9,7 @@ import com.github.quiltservertools.ledger.config.LedgerSettings
 import com.github.quiltservertools.ledger.database.ActionQueueService
 import com.github.quiltservertools.ledger.logWarn
 import com.github.quiltservertools.ledger.utility.DeathDrops
+import com.github.quiltservertools.ledger.utility.guard
 import net.minecraft.core.BlockPos
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.server.level.ServerPlayer
@@ -28,8 +29,8 @@ fun registerEntityListeners() {
     EntityKillCallback.EVENT.register(::onKill)
     EntityModifyCallback.EVENT.register(::onModify)
     EntitySpawnCallback.EVENT.register(::onSpawn)
-    NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingDeathEvent::class.java, ::onPlayerDeath)
-    NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, AnimalTameEvent::class.java, ::onTame)
+    NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingDeathEvent::class.java) { guard("EntityCallbackListener.onPlayerDeath") { onPlayerDeath(it) } }
+    NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, AnimalTameEvent::class.java) { guard("EntityCallbackListener.onTame") { onTame(it) } }
     DeathDrops.register()
 }
 

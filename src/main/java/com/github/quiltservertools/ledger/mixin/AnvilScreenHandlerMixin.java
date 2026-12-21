@@ -2,6 +2,7 @@ package com.github.quiltservertools.ledger.mixin;
 
 import com.github.quiltservertools.ledger.callbacks.BlockBreakCallback;
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.Sources;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -19,13 +20,17 @@ public abstract class AnvilScreenHandlerMixin {
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/world/level/Level;removeBlock(Lnet/minecraft/core/BlockPos;Z)Z"))
     private static boolean ledgerLogAnvilBreak(Level world, BlockPos pos, boolean isMoving, Operation<Boolean> original, Player player) {
-        BlockBreakCallback.EVENT.invoker().breakBlock(
-                world,
-                pos,
-                world.getBlockState(pos),
-                null,
-                Sources.DECAY,
-                player);
+        try {
+            BlockBreakCallback.EVENT.invoker().breakBlock(
+                    world,
+                    pos,
+                    world.getBlockState(pos),
+                    null,
+                    Sources.DECAY,
+                    player);
+        } catch (Throwable t) {
+            Guard.report("AnvilScreenHandlerMixin", t);
+        }
         return original.call(world, pos, isMoving);
     }
 
@@ -33,15 +38,19 @@ public abstract class AnvilScreenHandlerMixin {
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
     private static boolean ledgerLogAnvilChange(Level world, BlockPos pos, BlockState newBlockState, int flags, Operation<Boolean> original, Player player) {
-        BlockChangeCallback.EVENT.invoker().changeBlock(
-                world,
-                pos,
-                world.getBlockState(pos),
-                newBlockState,
-                world.getBlockEntity(pos),
-                null,
-                Sources.DECAY,
-                player);
+        try {
+            BlockChangeCallback.EVENT.invoker().changeBlock(
+                    world,
+                    pos,
+                    world.getBlockState(pos),
+                    newBlockState,
+                    world.getBlockEntity(pos),
+                    null,
+                    Sources.DECAY,
+                    player);
+        } catch (Throwable t) {
+            Guard.report("AnvilScreenHandlerMixin", t);
+        }
         return original.call(world, pos, newBlockState, flags);
     }
 }
