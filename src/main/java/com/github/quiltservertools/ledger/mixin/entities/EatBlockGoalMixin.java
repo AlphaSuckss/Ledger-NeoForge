@@ -2,6 +2,7 @@ package com.github.quiltservertools.ledger.mixin.entities;
 
 import com.github.quiltservertools.ledger.callbacks.BlockBreakCallback;
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.MobGriefing;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -25,8 +26,12 @@ public abstract class EatBlockGoalMixin {
     private boolean ledgerLogEatGrass(Level level, BlockPos pos, boolean dropBlock, Operation<Boolean> original) {
         BlockState oldState = level.getBlockState(pos);
         boolean result = original.call(level, pos, dropBlock);
-        if (result && MobGriefing.enabled()) {
-            BlockBreakCallback.EVENT.invoker().breakBlock(level, pos, oldState, null, MobGriefing.source(mob));
+        try {
+            if (result && MobGriefing.enabled()) {
+                BlockBreakCallback.EVENT.invoker().breakBlock(level, pos, oldState, null, MobGriefing.source(mob));
+            }
+        } catch (Throwable t) {
+            Guard.report("EatBlockGoalMixin", t);
         }
         return result;
     }
@@ -35,8 +40,12 @@ public abstract class EatBlockGoalMixin {
     private boolean ledgerLogEatGrassBlock(Level level, BlockPos pos, BlockState state, int flags, Operation<Boolean> original) {
         BlockState oldState = level.getBlockState(pos);
         boolean result = original.call(level, pos, state, flags);
-        if (result && MobGriefing.enabled()) {
-            BlockChangeCallback.EVENT.invoker().changeBlock(level, pos, oldState, state, null, null, MobGriefing.source(mob));
+        try {
+            if (result && MobGriefing.enabled()) {
+                BlockChangeCallback.EVENT.invoker().changeBlock(level, pos, oldState, state, null, null, MobGriefing.source(mob));
+            }
+        } catch (Throwable t) {
+            Guard.report("EatBlockGoalMixin", t);
         }
         return result;
     }

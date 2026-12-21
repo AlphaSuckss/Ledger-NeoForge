@@ -2,6 +2,7 @@ package com.github.quiltservertools.ledger.mixin;
 
 import com.github.quiltservertools.ledger.actionutils.DoubleInventoryHelper;
 import com.github.quiltservertools.ledger.actionutils.LocationalInventory;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.HandledSlot;
 import com.github.quiltservertools.ledger.utility.HandlerWithContext;
 import net.minecraft.core.BlockPos;
@@ -34,7 +35,7 @@ public abstract class SlotMixin implements HandledSlot {
     @Shadow
     public abstract ItemStack getItem();
 
-    @NotNull
+    @Nullable
     @Override
     public AbstractContainerMenu getHandler() {
         return handler;
@@ -43,19 +44,27 @@ public abstract class SlotMixin implements HandledSlot {
     @Override
     public void setHandler(@NotNull AbstractContainerMenu handler) {
         this.handler = handler;
-        oldStack = this.getItem() == null ? ItemStack.EMPTY : this.getItem().copy();
+        try {
+            oldStack = this.getItem() == null ? ItemStack.EMPTY : this.getItem().copy();
+        } catch (Throwable t) {
+            oldStack = ItemStack.EMPTY;
+            Guard.report("SlotMixin", t);
+        }
     }
 
     @Inject(method = "setChanged", at = @At(value = "HEAD"))
     private void ledgerLogChanges(CallbackInfo ci) {
-        BlockPos pos = getInventoryLocation();
-        HandlerWithContext handlerWithContext = (HandlerWithContext) handler;
+        try {
+            BlockPos pos = getInventoryLocation();
 
-        if (pos != null && handlerWithContext.getPlayer() != null) {
-            handlerWithContext.onStackChanged(oldStack, this.getItem().copy(), pos);
+            if (pos != null && handler instanceof HandlerWithContext handlerWithContext && handlerWithContext.getPlayer() != null && oldStack != null) {
+                handlerWithContext.onStackChanged(oldStack, this.getItem().copy(), pos);
+            }
+
+            oldStack = this.getItem().copy();
+        } catch (Throwable t) {
+            Guard.report("SlotMixin", t);
         }
-
-        oldStack = this.getItem().copy();
     }
 
     @Unique

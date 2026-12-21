@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.blocks.sign;
 
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.core.BlockPos;
@@ -34,24 +35,35 @@ public class AbstractSignBlockMixin {
             Player player,
             Operation<Boolean> original
     ) {
-        BlockState state = signBlockEntity.getBlockState();
-        BlockPos pos = signBlockEntity.getBlockPos();
-        RegistryAccess registryManager = world.registryAccess();
+        BlockState state = null;
+        BlockPos pos = null;
+        @Nullable BlockEntity oldSignEntity = null;
+        try {
+            state = signBlockEntity.getBlockState();
+            pos = signBlockEntity.getBlockPos();
+            RegistryAccess registryManager = world.registryAccess();
 
-        @Nullable BlockEntity oldSignEntity = BlockEntity.loadStatic(pos, state, signBlockEntity.saveWithFullMetadata(registryManager), registryManager);
+            oldSignEntity = BlockEntity.loadStatic(pos, state, signBlockEntity.saveWithFullMetadata(registryManager), registryManager);
+        } catch (Throwable t) {
+            Guard.report("AbstractSignBlockMixin", t);
+        }
 
         boolean result = original.call(instance, world, signBlockEntity, front, player);
         if (result && oldSignEntity != null) {
-            BlockChangeCallback.EVENT.invoker()
-                    .changeBlock(
-                            world,
-                            pos,
-                            state,
-                            state,
-                            oldSignEntity,
-                            signBlockEntity,
-                            player
-                    );
+            try {
+                BlockChangeCallback.EVENT.invoker()
+                        .changeBlock(
+                                world,
+                                pos,
+                                state,
+                                state,
+                                oldSignEntity,
+                                signBlockEntity,
+                                player
+                        );
+            } catch (Throwable t) {
+                Guard.report("AbstractSignBlockMixin", t);
+            }
         }
 
         return result;
