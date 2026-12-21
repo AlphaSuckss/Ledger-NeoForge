@@ -1,5 +1,6 @@
 package com.github.quiltservertools.ledger.callbacks
 
+import com.github.quiltservertools.ledger.utility.guard
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 
@@ -12,7 +13,9 @@ fun interface BookEditCallback {
             EventFactory.createArrayBacked(BookEditCallback::class.java) { listeners ->
                 BookEditCallback { player, oldStack, newStack ->
                     for (listener in listeners) {
-                        listener.edit(player, oldStack, newStack)
+                        guard("BookEditCallback") {
+                            listener.edit(player, oldStack, newStack)
+                        }
                     }
                 }
             }

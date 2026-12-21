@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin;
 
 import com.github.quiltservertools.ledger.callbacks.EntityModifyCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.NbtUtilsKt;
 import com.github.quiltservertools.ledger.utility.Sources;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -29,9 +30,20 @@ public abstract class ShearsItemMixin {
         if (level.isClientSide() || !(entity instanceof Sheep || entity instanceof SnowGolem || entity instanceof CopperGolem)) {
             return original.call(target, player, item, level, pos, fortune);
         }
-        CompoundTag oldEntityTags = NbtUtilsKt.saveTag(entity);
+        CompoundTag oldEntityTags = null;
+        try {
+            oldEntityTags = NbtUtilsKt.saveTag(entity);
+        } catch (Throwable t) {
+            Guard.report("ShearsItemMixin", t);
+        }
         List<ItemStack> drops = original.call(target, player, item, level, pos, fortune);
-        EntityModifyCallback.EVENT.invoker().modify(player.level(), entity.blockPosition(), oldEntityTags, entity, null, player, Sources.SHEAR);
+        if (oldEntityTags != null) {
+            try {
+                EntityModifyCallback.EVENT.invoker().modify(player.level(), entity.blockPosition(), oldEntityTags, entity, null, player, Sources.SHEAR);
+            } catch (Throwable t) {
+                Guard.report("ShearsItemMixin", t);
+            }
+        }
         return drops;
     }
 }
