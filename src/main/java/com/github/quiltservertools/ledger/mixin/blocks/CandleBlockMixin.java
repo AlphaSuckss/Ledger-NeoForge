@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.blocks;
 
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.Sources;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -27,26 +28,40 @@ public abstract class CandleBlockMixin {
 
     @Inject(method = "extinguish", at = @At(value = "RETURN"))
     private static void ledgerLogCandleExtinguish(Player player, BlockState state, LevelAccessor worldAccess, BlockPos pos, CallbackInfo ci) {
-        if (worldAccess instanceof Level world) {
-            BlockChangeCallback.EVENT.invoker().changeBlock(
-                    world,
-                    pos,
-                    state,
-                    state.setValue(LIT, !state.getValue(LIT)),
-                    null,
-                    null,
-                    Sources.EXTINGUISH, player);
+        try {
+            if (worldAccess instanceof Level world) {
+                BlockChangeCallback.EVENT.invoker().changeBlock(
+                        world,
+                        pos,
+                        state,
+                        state.setValue(LIT, !state.getValue(LIT)),
+                        null,
+                        null,
+                        Sources.EXTINGUISH, player);
+            }
+        } catch (Throwable t) {
+            Guard.report("CandleBlockMixin", t);
         }
     }
 
     @WrapOperation(method = "onProjectileHit", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/block/AbstractCandleBlock;setLit(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Z)V"))
     private void ledgerLogCandleLit(LevelAccessor access, BlockState state, BlockPos pos, boolean lit, Operation<Void> original) {
-        BlockState oldState = access.getBlockState(pos);
+        BlockState oldState = null;
+        try {
+            oldState = access.getBlockState(pos);
+        } catch (Throwable t) {
+            Guard.report("CandleBlockMixin", t);
+        }
         original.call(access, state, pos, lit);
-        BlockState newState = access.getBlockState(pos);
-        if (access instanceof Level world && oldState != newState) {
-            BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, oldState, newState, null, null, Sources.FIRE);
+        if (oldState == null) return;
+        try {
+            BlockState newState = access.getBlockState(pos);
+            if (access instanceof Level world && oldState != newState) {
+                BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, oldState, newState, null, null, Sources.FIRE);
+            }
+        } catch (Throwable t) {
+            Guard.report("CandleBlockMixin", t);
         }
     }
 }

@@ -2,6 +2,7 @@ package com.github.quiltservertools.ledger.mixin.entities;
 
 import com.github.quiltservertools.ledger.callbacks.BlockBreakCallback;
 import com.github.quiltservertools.ledger.utility.BlockContents;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.MobGriefing;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -19,10 +20,19 @@ public abstract class WitherBossEntityMixin {
     @WrapOperation(method = "customServerAiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;destroyBlock(Lnet/minecraft/core/BlockPos;ZLnet/minecraft/world/entity/Entity;)Z"))
     private boolean ledgerLogWitherBreakingBlocks(ServerLevel level, BlockPos pos, boolean dropBlock, Entity breaker, Operation<Boolean> original) {
         BlockState oldState = level.getBlockState(pos);
-        BlockEntity oldBlockEntity = BlockContents.snapshot(level, level.getBlockEntity(pos));
+        BlockEntity oldBlockEntity = null;
+        try {
+            oldBlockEntity = BlockContents.snapshot(level, level.getBlockEntity(pos));
+        } catch (Throwable t) {
+            Guard.report("WitherBossEntityMixin", t);
+        }
         boolean result = original.call(level, pos, dropBlock, breaker);
-        if (result && MobGriefing.enabled()) {
-            BlockBreakCallback.EVENT.invoker().breakBlock(level, pos, oldState, oldBlockEntity, MobGriefing.source((WitherBoss) (Object) this));
+        try {
+            if (result && MobGriefing.enabled()) {
+                BlockBreakCallback.EVENT.invoker().breakBlock(level, pos, oldState, oldBlockEntity, MobGriefing.source((WitherBoss) (Object) this));
+            }
+        } catch (Throwable t) {
+            Guard.report("WitherBossEntityMixin", t);
         }
         return result;
     }

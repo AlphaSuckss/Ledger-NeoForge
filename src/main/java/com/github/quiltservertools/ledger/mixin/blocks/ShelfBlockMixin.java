@@ -2,6 +2,7 @@ package com.github.quiltservertools.ledger.mixin.blocks;
 
 import com.github.quiltservertools.ledger.callbacks.ItemInsertCallback;
 import com.github.quiltservertools.ledger.callbacks.ItemRemoveCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.Sources;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -22,7 +23,7 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class ShelfBlockMixin {
     @WrapOperation(method = "swapSingleItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/entity/ShelfBlockEntity;swapItemNoUpdate(ILnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;"))
     private static ItemStack ledger$logSingleSwap(ShelfBlockEntity shelf, int slot, ItemStack inserted, Operation<ItemStack> original, ItemStack stack, Player player) {
-        ItemStack insertedCopy = inserted.copy();
+        ItemStack insertedCopy = ledger$copy(inserted);
         ItemStack removed = original.call(shelf, slot, inserted);
         ledger$log(shelf, insertedCopy, removed, player);
         return removed;
@@ -30,23 +31,37 @@ public abstract class ShelfBlockMixin {
 
     @WrapOperation(method = "swapHotbar", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/entity/ShelfBlockEntity;swapItemNoUpdate(ILnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;"))
     private ItemStack ledger$logHotbarSwap(ShelfBlockEntity shelf, int slot, ItemStack inserted, Operation<ItemStack> original, Level level, BlockPos pos, Inventory inventory) {
-        ItemStack insertedCopy = inserted.copy();
+        ItemStack insertedCopy = ledger$copy(inserted);
         ItemStack removed = original.call(shelf, slot, inserted);
         ledger$log(shelf, insertedCopy, removed, inventory.player);
         return removed;
     }
 
     @Unique
+    private static ItemStack ledger$copy(ItemStack stack) {
+        try {
+            return stack.copy();
+        } catch (Throwable t) {
+            Guard.report("ShelfBlockMixin", t);
+            return null;
+        }
+    }
+
+    @Unique
     private static void ledger$log(ShelfBlockEntity shelf, ItemStack inserted, ItemStack removed, Player player) {
-        if (!(shelf.getLevel() instanceof ServerLevel level)) {
-            return;
-        }
-        ServerPlayer serverPlayer = player instanceof ServerPlayer sp ? sp : null;
-        if (!removed.isEmpty()) {
-            ItemRemoveCallback.EVENT.invoker().remove(removed.copy(), shelf.getBlockPos(), level, Sources.PLAYER, serverPlayer);
-        }
-        if (!inserted.isEmpty()) {
-            ItemInsertCallback.EVENT.invoker().insert(inserted, shelf.getBlockPos(), level, Sources.PLAYER, serverPlayer);
+        try {
+            if (inserted == null || removed == null || !(shelf.getLevel() instanceof ServerLevel level)) {
+                return;
+            }
+            ServerPlayer serverPlayer = player instanceof ServerPlayer sp ? sp : null;
+            if (!removed.isEmpty()) {
+                ItemRemoveCallback.EVENT.invoker().remove(removed.copy(), shelf.getBlockPos(), level, Sources.PLAYER, serverPlayer);
+            }
+            if (!inserted.isEmpty()) {
+                ItemInsertCallback.EVENT.invoker().insert(inserted, shelf.getBlockPos(), level, Sources.PLAYER, serverPlayer);
+            }
+        } catch (Throwable t) {
+            Guard.report("ShelfBlockMixin", t);
         }
     }
 }

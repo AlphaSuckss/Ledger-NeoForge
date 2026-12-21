@@ -21,8 +21,11 @@ import com.github.quiltservertools.ledger.network.Networking
 import com.github.quiltservertools.ledger.platform.Permissions
 import com.github.quiltservertools.ledger.platform.ServerTranslations
 import com.github.quiltservertools.ledger.registry.ActionRegistry
+import com.github.quiltservertools.ledger.utility.Guard
+import com.github.quiltservertools.ledger.utility.guard
 import com.uchuhimo.konf.Config
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -77,7 +80,8 @@ object Ledger : CoroutineScope {
         ModList.get().getModContainerById(MOD_ID).map { it.modInfo.version.toString() }.orElse("unknown")
     }
 
-    override val coroutineContext: CoroutineContext = Dispatchers.Default + CoroutineName("Ledger")
+    override val coroutineContext: CoroutineContext = Dispatchers.Default + CoroutineName("Ledger") +
+        CoroutineExceptionHandler { _, error -> Guard.report("a background task", error) }
 
     init {
         if (FMLEnvironment.getDist().isDedicatedServer) {
@@ -107,7 +111,9 @@ object Ledger : CoroutineScope {
         NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent::class.java) { registerCommands(it.dispatcher) }
         NeoForge.EVENT_BUS.addListener(PermissionGatherEvent.Nodes::class.java, Permissions::gatherNodes)
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post::class.java) {
-            if (it.server.tickCount % SETTINGS_REFRESH_TICKS == 0) LedgerSettings.refresh()
+            guard("Ledger") {
+                if (it.server.tickCount % SETTINGS_REFRESH_TICKS == 0) LedgerSettings.refresh()
+            }
         }
         RollbackManager.register()
     }
