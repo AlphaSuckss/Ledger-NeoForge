@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.blocks.cauldron;
 
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.Sources;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.cauldron.CauldronInteraction;
@@ -24,13 +25,21 @@ public interface CauldronBehaviorMixin {
     @Inject(method = "fillBucket", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;getItem()Lnet/minecraft/world/item/Item;"))
     private static void ledgerLogFullDrainCauldron(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, ItemStack stack, ItemStack output,
                                                    Predicate<BlockState> predicate, SoundEvent soundEvent, CallbackInfoReturnable<ItemInteractionResult> cir) {
-        ledgerLogDrainCauldron(world, pos, state, player);
+        try {
+            ledgerLogDrainCauldron(world, pos, state, player);
+        } catch (Throwable t) {
+            Guard.report("CauldronBehaviorMixin", t);
+        }
     }
 
     @Inject(method = "emptyBucket", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;getItem()Lnet/minecraft/world/item/Item;"))
     private static void ledgerLogFillCauldron(Level world, BlockPos pos, Player player, InteractionHand hand, ItemStack stack, BlockState state,
                                               SoundEvent soundEvent, CallbackInfoReturnable<ItemInteractionResult> cir) {
-        ledgerLogFillCauldron(world, pos, world.getBlockState(pos), state, player);
+        try {
+            ledgerLogFillCauldron(world, pos, world.getBlockState(pos), state, player);
+        } catch (Throwable t) {
+            Guard.report("CauldronBehaviorMixin", t);
+        }
     }
 
     @Inject(method = "lambda$bootStrap$5", at = @At(value = "INVOKE",
@@ -38,7 +47,11 @@ public interface CauldronBehaviorMixin {
             shift = At.Shift.AFTER))
     private static void ledgerLogBottleFillWaterCauldron(BlockState state, Level world, BlockPos pos,
                                                          Player player, InteractionHand hand, ItemStack stack, CallbackInfoReturnable<ItemInteractionResult> cir) {
-        ledgerLogFillCauldron(world, pos, state, world.getBlockState(pos), player);
+        try {
+            ledgerLogFillCauldron(world, pos, state, world.getBlockState(pos), player);
+        } catch (Throwable t) {
+            Guard.report("CauldronBehaviorMixin", t);
+        }
     }
 
     @Inject(method = "lambda$bootStrap$1", at = @At(value = "INVOKE",
@@ -46,7 +59,11 @@ public interface CauldronBehaviorMixin {
             shift = At.Shift.AFTER))
     private static void ledgerLogBottleFillEmptyCauldron(BlockState state, Level world, BlockPos pos,
                                                          Player player, InteractionHand hand, ItemStack stack, CallbackInfoReturnable<ItemInteractionResult> cir) {
-        ledgerLogFillCauldron(world, pos, state, world.getBlockState(pos), player);
+        try {
+            ledgerLogFillCauldron(world, pos, state, world.getBlockState(pos), player);
+        } catch (Throwable t) {
+            Guard.report("CauldronBehaviorMixin", t);
+        }
     }
 
     private static void ledgerLogDrainCauldron(Level world, BlockPos pos, BlockState oldState, Player player) {

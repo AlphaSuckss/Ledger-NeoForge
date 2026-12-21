@@ -1,6 +1,8 @@
 package com.github.quiltservertools.ledger.mixin.blocks.sign;
 
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
+import com.github.quiltservertools.ledger.utility.Sources;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.core.BlockPos;
@@ -34,30 +36,39 @@ public abstract class SignBlockEntityMixin {
             Operation<Boolean> original
     ) {
         Level world = instance.getLevel();
-        RegistryAccess registryManager = world.registryAccess();
         BlockPos pos = instance.getBlockPos();
         BlockState state = instance.getBlockState();
 
-        @Nullable BlockEntity oldSignEntity = BlockEntity.loadStatic(pos, state, instance.saveWithId(registryManager), registryManager);
+        @Nullable BlockEntity oldSignEntity = null;
+        if (world != null) {
+            try {
+                RegistryAccess registryManager = world.registryAccess();
+                oldSignEntity = BlockEntity.loadStatic(pos, state, instance.saveWithId(registryManager), registryManager);
+            } catch (Throwable t) {
+                Guard.report("SignBlockEntityMixin", t);
+            }
+        }
 
         boolean result = original.call(instance, textChanger, front);
         if (result && oldSignEntity != null) {
-            assert world != null : "World cannot be null, this is already in the target method";
+            try {
+                UUID editorID = instance.getPlayerWhoMayEdit();
+                Player player = editorID == null ? null : world.getPlayerByUUID(editorID);
 
-            UUID editorID = instance.getPlayerWhoMayEdit();
-            Player player = world.getPlayerByUUID(editorID);
-            assert player != null : "The editor must exist, this is already checked in target method";
-
-            BlockChangeCallback.EVENT.invoker()
-                    .changeBlock(
-                            world,
-                            pos,
-                            state,
-                            state,
-                            oldSignEntity,
-                            instance,
-                            player
-                    );
+                BlockChangeCallback.EVENT.invoker()
+                        .changeBlock(
+                                world,
+                                pos,
+                                state,
+                                state,
+                                oldSignEntity,
+                                instance,
+                                Sources.PLAYER,
+                                player
+                        );
+            } catch (Throwable t) {
+                Guard.report("SignBlockEntityMixin", t);
+            }
         }
 
         return result;
