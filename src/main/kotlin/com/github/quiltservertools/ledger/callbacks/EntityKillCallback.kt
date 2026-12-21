@@ -1,5 +1,6 @@
 package com.github.quiltservertools.ledger.callbacks
 
+import com.github.quiltservertools.ledger.utility.guard
 import net.minecraft.core.BlockPos
 import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.entity.Entity
@@ -14,7 +15,9 @@ fun interface EntityKillCallback {
             EventFactory.createArrayBacked(EntityKillCallback::class.java) { listeners ->
                 EntityKillCallback { world, pos, entity, source ->
                     for (listener in listeners) {
-                        listener.kill(world, pos, entity, source)
+                        guard("EntityKillCallback") {
+                            listener.kill(world, pos, entity, source)
+                        }
                     }
                 }
             }

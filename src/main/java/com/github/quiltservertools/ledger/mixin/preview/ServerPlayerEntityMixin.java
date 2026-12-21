@@ -2,6 +2,7 @@ package com.github.quiltservertools.ledger.mixin.preview;
 
 import com.github.quiltservertools.ledger.Ledger;
 import com.github.quiltservertools.ledger.actionutils.Preview;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.HandlerWithContext;
 import com.llamalad7.mixinextras.sugar.Local;
 import kotlin.Pair;
@@ -36,24 +37,30 @@ public abstract class ServerPlayerEntityMixin {
             ), index = 2
     )
     private NonNullList<ItemStack> modifyStacks(NonNullList<ItemStack> stacks, @Local(argsOnly = true) AbstractContainerMenu handler) {
-        BlockPos pos = ((HandlerWithContext) handler).getPos();
-        if (pos == null) return stacks;
-        Preview preview = Ledger.previewCache.get(this$0.getUUID());
-        if (preview == null) return stacks;
-        List<Pair<ItemStack, Boolean>> modifiedItems = preview.getModifiedItems().get(pos);
-        if (modifiedItems == null) return stacks;
-        SimpleContainer inventory = new SimpleContainer(stacks.toArray(new ItemStack[]{}));
-        for (Pair<ItemStack, Boolean> modifiedItem : modifiedItems) {
-            if (modifiedItem.component2()) {
-                addItem(modifiedItem.component1(), inventory);
-            } else {
-                removeMatchingItem(modifiedItem.component1(), inventory);
+        try {
+            if (!(handler instanceof HandlerWithContext context)) return stacks;
+            BlockPos pos = context.getPos();
+            if (pos == null) return stacks;
+            Preview preview = Ledger.previewCache.get(this$0.getUUID());
+            if (preview == null) return stacks;
+            List<Pair<ItemStack, Boolean>> modifiedItems = preview.getModifiedItems().get(pos);
+            if (modifiedItems == null) return stacks;
+            SimpleContainer inventory = new SimpleContainer(stacks.toArray(new ItemStack[]{}));
+            for (Pair<ItemStack, Boolean> modifiedItem : modifiedItems) {
+                if (modifiedItem.component2()) {
+                    addItem(modifiedItem.component1(), inventory);
+                } else {
+                    removeMatchingItem(modifiedItem.component1(), inventory);
+                }
             }
+            NonNullList<ItemStack> result = NonNullList.withSize(inventory.getContainerSize(), ItemStack.EMPTY);
+            for (int i = 0; i < result.size(); i++) {
+                result.set(i, inventory.getItem(i));
+            }
+            return result;
+        } catch (Throwable t) {
+            Guard.report("ServerPlayerEntityMixin", t);
+            return stacks;
         }
-        NonNullList<ItemStack> result = NonNullList.withSize(inventory.getContainerSize(), ItemStack.EMPTY);
-        for (int i = 0; i < result.size(); i++) {
-            result.set(i, inventory.getItem(i));
-        }
-        return result;
     }
 }

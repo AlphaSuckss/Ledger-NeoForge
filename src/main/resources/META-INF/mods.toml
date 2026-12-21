@@ -21,6 +21,9 @@ NeoForge port of Ledger, a server-side world change logging tool.
 [[mixins]]
 config="ledger.mixins.json"
 
+[[mixins]]
+config="ledger.compat.mixins.json"
+
 [[dependencies.ledger]]
     modId="neoforge"
     mandatory=true

@@ -10,6 +10,7 @@ import com.github.quiltservertools.ledger.database.DatabaseManager
 import com.github.quiltservertools.ledger.network.Networking.disableNetworking
 import com.github.quiltservertools.ledger.platform.PlayerBlockBreakCallback
 import com.github.quiltservertools.ledger.utility.LoggingContext
+import com.github.quiltservertools.ledger.utility.guard
 import com.github.quiltservertools.ledger.utility.inspectBlock
 import com.github.quiltservertools.ledger.utility.isInspecting
 import kotlinx.coroutines.launch
@@ -31,10 +32,10 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent
 
 fun registerPlayerListeners() {
     PlayerBlockBreakCallback.AFTER.register(::onBlockBreak)
-    NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent::class.java) { onJoin(it.entity as ServerPlayer) }
-    NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent::class.java) { onLeave(it.entity as ServerPlayer) }
-    NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.LeftClickBlock::class.java, ::onBlockAttack)
-    NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.RightClickBlock::class.java, ::onUseBlock)
+    NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent::class.java) { guard("PlayerEventListener") { onJoin(it.entity as ServerPlayer) } }
+    NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent::class.java) { guard("PlayerEventListener") { onLeave(it.entity as ServerPlayer) } }
+    NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.LeftClickBlock::class.java) { guard("PlayerEventListener.onBlockAttack") { onBlockAttack(it) } }
+    NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.RightClickBlock::class.java) { guard("PlayerEventListener.onUseBlock") { onUseBlock(it) } }
     ItemPickUpCallback.EVENT.register(::onItemPickUp)
     ItemDropCallback.EVENT.register(::onItemDrop)
     BookEditCallback.EVENT.register(::onBookEdit)

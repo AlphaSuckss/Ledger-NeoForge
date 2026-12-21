@@ -1,5 +1,6 @@
 package com.github.quiltservertools.ledger.mixin.blocks;
 
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.LoggingContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
@@ -19,8 +20,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class RedstoneTouchMixin {
     @Inject(method = "use", at = @At("HEAD"))
     private void ledgerRecordRedstoneTouch(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit, CallbackInfoReturnable<InteractionResult> cir) {
-        if (!world.isClientSide && LoggingContext.pistons()) {
-            LoggingContext.recordRedstoneTouch(player, world, pos);
+        try {
+            if (!world.isClientSide && LoggingContext.pistons()) {
+                LoggingContext.recordRedstoneTouch(player, world, pos);
+            }
+        } catch (Throwable t) {
+            Guard.report("RedstoneTouchMixin", t);
         }
     }
 }

@@ -10,6 +10,7 @@ import com.github.quiltservertools.ledger.network.packet.receiver.PurgeC2SPacket
 import com.github.quiltservertools.ledger.network.packet.receiver.RollbackC2SPacket
 import com.github.quiltservertools.ledger.network.packet.receiver.SearchC2SPacket
 import com.github.quiltservertools.ledger.network.packet.response.ResponseS2CPacket
+import com.github.quiltservertools.ledger.utility.guard
 import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
@@ -32,7 +33,7 @@ object Networking {
     ) {
         fun dispatch(payload: CustomPacketPayload, player: ServerPlayer) {
             val typed = type.cast(payload)
-            player.server.execute { handler.handle(typed, player) }
+            player.server.execute { guard("Networking") { handler.handle(typed, player) } }
         }
     }
 

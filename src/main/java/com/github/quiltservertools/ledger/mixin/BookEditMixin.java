@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin;
 
 import com.github.quiltservertools.ledger.callbacks.BookEditCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.FilteredText;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -25,7 +26,12 @@ public abstract class BookEditMixin {
 
     @Inject(method = "updateBookContents", at = @At("HEAD"))
     private void ledgerStoreBookBeforeEdit(List<FilteredText> pages, int index, CallbackInfo ci) {
-        ledgerOldBook = player.getInventory().getItem(index).copy();
+        try {
+            ledgerOldBook = player.getInventory().getItem(index).copy();
+        } catch (Throwable t) {
+            ledgerOldBook = ItemStack.EMPTY;
+            Guard.report("BookEditMixin", t);
+        }
     }
 
     @Inject(method = "updateBookContents", at = @At("RETURN"))
@@ -35,7 +41,12 @@ public abstract class BookEditMixin {
 
     @Inject(method = "signBook", at = @At("HEAD"))
     private void ledgerStoreBookBeforeSign(FilteredText title, List<FilteredText> pages, int index, CallbackInfo ci) {
-        ledgerOldBook = player.getInventory().getItem(index).copy();
+        try {
+            ledgerOldBook = player.getInventory().getItem(index).copy();
+        } catch (Throwable t) {
+            ledgerOldBook = ItemStack.EMPTY;
+            Guard.report("BookEditMixin", t);
+        }
     }
 
     @Inject(method = "signBook", at = @At("RETURN"))
@@ -47,11 +58,15 @@ public abstract class BookEditMixin {
     private void ledgerLogBookChange(int index) {
         ItemStack oldStack = ledgerOldBook;
         ledgerOldBook = ItemStack.EMPTY;
-        if (!oldStack.is(Items.WRITABLE_BOOK)) return;
+        try {
+            if (!oldStack.is(Items.WRITABLE_BOOK)) return;
 
-        ItemStack newStack = player.getInventory().getItem(index);
-        if (ItemStack.isSameItemSameTags(oldStack, newStack)) return;
+            ItemStack newStack = player.getInventory().getItem(index);
+            if (ItemStack.isSameItemSameTags(oldStack, newStack)) return;
 
-        BookEditCallback.EVENT.invoker().edit(player, oldStack, newStack.copy());
+            BookEditCallback.EVENT.invoker().edit(player, oldStack, newStack.copy());
+        } catch (Throwable t) {
+            Guard.report("BookEditMixin", t);
+        }
     }
 }

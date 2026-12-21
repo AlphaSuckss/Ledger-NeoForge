@@ -82,7 +82,6 @@
         "blocks.lectern.ScreenHandlerMixin",
         "blocks.sign.AbstractSignBlockMixin",
         "blocks.sign.SignBlockEntityMixin",
-        "compat.neoforge.FakePlayerMixin",
         "entities.ArmorStandEntityMixin",
         "entities.CatEntityMixin",
         "entities.CreeperEntityMixin",

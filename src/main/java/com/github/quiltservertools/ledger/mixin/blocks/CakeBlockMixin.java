@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.blocks;
 
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.Sources;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
@@ -29,15 +30,19 @@ public abstract class CakeBlockMixin {
             target = "Lnet/minecraft/world/level/LevelAccessor;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
     private static void ledgerLogCakeEat(
             LevelAccessor world, BlockPos pos, BlockState state, Player player, CallbackInfoReturnable<InteractionResult> cir) {
-        BlockChangeCallback.EVENT.invoker().changeBlock(
-                player.level(),
-                pos,
-                world.getBlockState(pos),
-                state.setValue(BITES, state.getValue(BITES) + 1),
-                null,
-                null,
-                Sources.CONSUME,
-                player);
+        try {
+            BlockChangeCallback.EVENT.invoker().changeBlock(
+                    player.level(),
+                    pos,
+                    world.getBlockState(pos),
+                    state.setValue(BITES, state.getValue(BITES) + 1),
+                    null,
+                    null,
+                    Sources.CONSUME,
+                    player);
+        } catch (Throwable t) {
+            Guard.report("CakeBlockMixin", t);
+        }
     }
 
     @Inject(method = "eat", at = @At(value = "INVOKE",
@@ -45,15 +50,19 @@ public abstract class CakeBlockMixin {
             shift = At.Shift.AFTER))
     private static void ledgerLogCakeEatAndRemove(
             LevelAccessor world, BlockPos pos, BlockState state, Player player, CallbackInfoReturnable<InteractionResult> cir) {
-        BlockChangeCallback.EVENT.invoker().changeBlock(
-                player.level(),
-                pos,
-                state,
-                world.getBlockState(pos),
-                null,
-                null,
-                Sources.CONSUME,
-                player);
+        try {
+            BlockChangeCallback.EVENT.invoker().changeBlock(
+                    player.level(),
+                    pos,
+                    state,
+                    world.getBlockState(pos),
+                    null,
+                    null,
+                    Sources.CONSUME,
+                    player);
+        } catch (Throwable t) {
+            Guard.report("CakeBlockMixin", t);
+        }
     }
 
     @Inject(method = "use", at = @At(value = "INVOKE",
@@ -61,14 +70,18 @@ public abstract class CakeBlockMixin {
             shift = At.Shift.AFTER))
     private void ledgerLogCakeAddCandle(
             BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult blockHitResult, CallbackInfoReturnable<InteractionResult> cir) {
-        BlockChangeCallback.EVENT.invoker().changeBlock(
-                player.level(),
-                pos,
-                state,
-                world.getBlockState(pos),
-                null,
-                null,
-                Sources.INTERACT,
-                player);
+        try {
+            BlockChangeCallback.EVENT.invoker().changeBlock(
+                    player.level(),
+                    pos,
+                    state,
+                    world.getBlockState(pos),
+                    null,
+                    null,
+                    Sources.INTERACT,
+                    player);
+        } catch (Throwable t) {
+            Guard.report("CakeBlockMixin", t);
+        }
     }
 }

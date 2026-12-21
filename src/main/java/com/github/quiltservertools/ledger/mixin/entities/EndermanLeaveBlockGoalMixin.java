@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.entities;
 
 import com.github.quiltservertools.ledger.callbacks.BlockPlaceCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.MobGriefing;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -22,8 +23,12 @@ public abstract class EndermanLeaveBlockGoalMixin {
     @WrapOperation(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
     private boolean ledgerLogEndermanPlace(Level level, BlockPos pos, BlockState state, int flags, Operation<Boolean> original) {
         boolean result = original.call(level, pos, state, flags);
-        if (result && MobGriefing.enabled()) {
-            BlockPlaceCallback.EVENT.invoker().place(level, pos, state, level.getBlockEntity(pos), MobGriefing.source(enderman));
+        try {
+            if (result && MobGriefing.enabled()) {
+                BlockPlaceCallback.EVENT.invoker().place(level, pos, state, level.getBlockEntity(pos), MobGriefing.source(enderman));
+            }
+        } catch (Throwable t) {
+            Guard.report("EndermanLeaveBlockGoalMixin", t);
         }
         return result;
     }
