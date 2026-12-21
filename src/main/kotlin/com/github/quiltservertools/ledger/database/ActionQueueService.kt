@@ -6,6 +6,7 @@ import com.github.quiltservertools.ledger.compat.FakePlayerCompat
 import com.github.quiltservertools.ledger.config.LedgerSettings
 import com.github.quiltservertools.ledger.logWarn
 import com.github.quiltservertools.ledger.utility.DebugLogger
+import com.github.quiltservertools.ledger.utility.Guard
 import com.github.quiltservertools.ledger.utility.PlacementBuffer
 import com.github.quiltservertools.ledger.utility.ticks
 import kotlinx.coroutines.CancellationException
@@ -24,6 +25,8 @@ object ActionQueueService {
     private const val MAX_BATCH_FACTOR = 10
     private const val WARNING_INTERVAL_MILLIS = 60_000L
     private const val DRAIN_RETRY_SECONDS = 5
+    private const val MAX_DEPTH = 8
+    private val depth = ThreadLocal.withInitial { IntArray(1) }
     private val queue = LinkedBlockingDeque<ActionType>()
     private lateinit var job: Job
     private var lastWarning = 0L
@@ -51,10 +54,33 @@ object ActionQueueService {
     }
 
     fun addToQueue(action: ActionType): Boolean {
-        if (PlacementBuffer.hold(action)) return true
-        if (action.isBlacklisted()) return false
-        if (FakePlayerCompat.intercept(action)) return true
+        val depth = this.depth.get()
+        if (depth[0] >= MAX_DEPTH) {
+            Guard.report("the action queue", IllegalStateException("Actions kept queueing each other, dropped ${action.identifier}"))
+            return false
+        }
+        depth[0]++
+        return try {
+            if (PlacementBuffer.hold(action)) return true
+            if (action.isBlacklisted()) return false
+            if (FakePlayerCompat.intercept(action)) return true
+            enqueue(action)
+        } catch (e: Throwable) {
+            Guard.report("the action queue", e)
+            false
+        } finally {
+            depth[0]--
+        }
+    }
 
+    fun addResolved(action: ActionType): Boolean = try {
+        if (action.isBlacklisted()) false else enqueue(action)
+    } catch (e: Throwable) {
+        Guard.report("the action queue", e)
+        false
+    }
+
+    private fun enqueue(action: ActionType): Boolean {
         DebugLogger.log(action)
         return queue.add(action)
     }

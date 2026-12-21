@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.blocks.cauldron;
 
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.Sources;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -25,27 +26,31 @@ public abstract class LeveledCauldronBlockMixin {
             target = "Lnet/minecraft/world/level/Level;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z",
             shift = At.Shift.AFTER))
     private static void ledgerLogDecrementLevelCauldron(BlockState state, Level world, BlockPos pos, CallbackInfo ci) {
-        if (playerEntity != null) {
-            BlockChangeCallback.EVENT.invoker().changeBlock(
-                    world,
-                    pos,
-                    state,
-                    world.getBlockState(pos),
-                    null,
-                    null,
-                    Sources.DRAIN,
-                    playerEntity);
-            playerEntity = null;
+        try {
+            if (playerEntity != null) {
+                BlockChangeCallback.EVENT.invoker().changeBlock(
+                        world,
+                        pos,
+                        state,
+                        world.getBlockState(pos),
+                        null,
+                        null,
+                        Sources.DRAIN,
+                        playerEntity);
+                playerEntity = null;
 
-        } else {
-            BlockChangeCallback.EVENT.invoker().changeBlock(
-                    world,
-                    pos,
-                    state,
-                    world.getBlockState(pos),
-                    null,
-                    null,
-                    Sources.DRAIN);
+            } else {
+                BlockChangeCallback.EVENT.invoker().changeBlock(
+                        world,
+                        pos,
+                        state,
+                        world.getBlockState(pos),
+                        null,
+                        null,
+                        Sources.DRAIN);
+            }
+        } catch (Throwable t) {
+            Guard.report("LeveledCauldronBlockMixin", t);
         }
     }
 
@@ -60,27 +65,35 @@ public abstract class LeveledCauldronBlockMixin {
     @Inject(method = "receiveStalactiteDrip", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/Level;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z", shift = At.Shift.AFTER))
     private void ledgerLogIncrementLevelCauldron(BlockState state, Level world, BlockPos pos, Fluid fluid, CallbackInfo ci) {
-        BlockChangeCallback.EVENT.invoker().changeBlock(
-                world,
-                pos,
-                state,
-                world.getBlockState(pos),
-                null,
-                null,
-                Sources.DRIP);
+        try {
+            BlockChangeCallback.EVENT.invoker().changeBlock(
+                    world,
+                    pos,
+                    state,
+                    world.getBlockState(pos),
+                    null,
+                    null,
+                    Sources.DRIP);
+        } catch (Throwable t) {
+            Guard.report("LeveledCauldronBlockMixin", t);
+        }
     }
 
     @Inject(method = "handlePrecipitation", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/Level;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z", shift = At.Shift.AFTER))
     private void ledgerLogIncrementLevelCauldron(BlockState state, Level world, BlockPos pos, Biome.Precipitation precipitation, CallbackInfo ci) {
-        BlockChangeCallback.EVENT.invoker().changeBlock(
-                world,
-                pos,
-                state,
-                world.getBlockState(pos),
-                null,
-                null,
-                Sources.SNOW);
+        try {
+            BlockChangeCallback.EVENT.invoker().changeBlock(
+                    world,
+                    pos,
+                    state,
+                    world.getBlockState(pos),
+                    null,
+                    null,
+                    Sources.SNOW);
+        } catch (Throwable t) {
+            Guard.report("LeveledCauldronBlockMixin", t);
+        }
     }
 
 }

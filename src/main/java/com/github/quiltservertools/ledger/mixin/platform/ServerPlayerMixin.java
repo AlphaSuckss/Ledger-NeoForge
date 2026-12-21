@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.platform;
 
 import com.github.quiltservertools.ledger.platform.ServerTranslations;
+import com.github.quiltservertools.ledger.utility.Guard;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,6 +16,11 @@ public abstract class ServerPlayerMixin {
             argsOnly = true
     )
     private Component ledger$translate(Component message) {
-        return ServerTranslations.translate(message, (ServerPlayer) (Object) this);
+        try {
+            return ServerTranslations.translate(message, (ServerPlayer) (Object) this);
+        } catch (Throwable t) {
+            Guard.report("ServerPlayerMixin", t);
+            return message;
+        }
     }
 }

@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin;
 
 import com.github.quiltservertools.ledger.compat.storage.VirtualContainers;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -17,11 +18,19 @@ public abstract class ContainerClickMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/inventory/AbstractContainerMenu;clicked(IILnet/minecraft/world/inventory/ClickType;Lnet/minecraft/world/entity/player/Player;)V")
     )
     private void ledger$trackClick(AbstractContainerMenu menu, int slot, int button, ClickType type, Player player, Operation<Void> original) {
-        VirtualContainers.beforeClick(menu, player);
+        try {
+            VirtualContainers.beforeClick(menu, player);
+        } catch (Throwable t) {
+            Guard.report("ContainerClickMixin", t);
+        }
         try {
             original.call(menu, slot, button, type, player);
         } finally {
-            VirtualContainers.afterClick(menu, player);
+            try {
+                VirtualContainers.afterClick(menu, player);
+            } catch (Throwable t) {
+                Guard.report("ContainerClickMixin", t);
+            }
         }
     }
 
@@ -30,11 +39,19 @@ public abstract class ContainerClickMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/inventory/AbstractContainerMenu;clickMenuButton(Lnet/minecraft/world/entity/player/Player;I)Z")
     )
     private boolean ledger$trackButton(AbstractContainerMenu menu, Player player, int id, Operation<Boolean> original) {
-        VirtualContainers.beforeClick(menu, player);
+        try {
+            VirtualContainers.beforeClick(menu, player);
+        } catch (Throwable t) {
+            Guard.report("ContainerClickMixin", t);
+        }
         try {
             return original.call(menu, player, id);
         } finally {
-            VirtualContainers.afterClick(menu, player);
+            try {
+                VirtualContainers.afterClick(menu, player);
+            } catch (Throwable t) {
+                Guard.report("ContainerClickMixin", t);
+            }
         }
     }
 }

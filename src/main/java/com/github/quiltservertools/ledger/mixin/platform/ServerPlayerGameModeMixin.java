@@ -2,6 +2,7 @@ package com.github.quiltservertools.ledger.mixin.platform;
 
 import com.github.quiltservertools.ledger.platform.PlayerBlockBreakCallback;
 import com.github.quiltservertools.ledger.utility.BlockContents;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.LoggingContext;
 import com.github.quiltservertools.ledger.utility.MultiBlockLogging;
 import com.github.quiltservertools.ledger.utility.Sources;
@@ -43,9 +44,14 @@ public abstract class ServerPlayerGameModeMixin {
             @Local(ordinal = 0) BlockState originalState,
             @Local BlockEntity blockEntity
     ) {
-        BlockEntity snapshot = BlockContents.snapshot(level, blockEntity);
+        BlockEntity snapshot = blockEntity;
         LoggingContext.setBreaker(player);
-        LoggingContext.setBrokenPart(LoggingContext.multiBlocks() ? MultiBlockLogging.otherPartPos(originalState, pos) : null);
+        try {
+            snapshot = BlockContents.snapshot(level, blockEntity);
+            LoggingContext.setBrokenPart(LoggingContext.multiBlocks() ? MultiBlockLogging.otherPartPos(originalState, pos) : null);
+        } catch (Throwable t) {
+            Guard.report("ServerPlayerGameModeMixin", t);
+        }
         boolean removed;
         try {
             removed = original.call(instance, pos, canHarvest);
@@ -54,8 +60,12 @@ public abstract class ServerPlayerGameModeMixin {
             LoggingContext.setBrokenPart(null);
         }
         if (removed) {
-            PlayerBlockBreakCallback.AFTER.invoker().afterBlockBreak(level, player, pos, originalState, snapshot);
-            MultiBlockLogging.logBrokenPart(level, pos, originalState, Sources.PLAYER, player);
+            try {
+                PlayerBlockBreakCallback.AFTER.invoker().afterBlockBreak(level, player, pos, originalState, snapshot);
+                MultiBlockLogging.logBrokenPart(level, pos, originalState, Sources.PLAYER, player);
+            } catch (Throwable t) {
+                Guard.report("ServerPlayerGameModeMixin", t);
+            }
         }
         return removed;
     }
