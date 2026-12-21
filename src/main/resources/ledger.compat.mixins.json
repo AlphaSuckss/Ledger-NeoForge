@@ -1,0 +1,14 @@
+{
+    "required": false,
+    "minVersion": "0.8",
+    "package": "com.github.quiltservertools.ledger.mixin",
+    "plugin": "com.github.quiltservertools.ledger.platform.LedgerMixinPlugin",
+    "compatibilityLevel": "JAVA_17",
+    "refmap": "ledger.refmap.json",
+    "mixins": [
+        "compat.forge.FakePlayerMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 0
+    }
+}

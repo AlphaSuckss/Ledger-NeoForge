@@ -24,8 +24,8 @@ public abstract class ChestBlockMixin {
     )
     private void addPositionContext(int i, Inventory playerInventory, Player playerEntity, CallbackInfoReturnable<AbstractContainerMenu> cir) {
         AbstractContainerMenu screenHandler = cir.getReturnValue();
-        if (screenHandler != null) {
-            ((HandlerWithContext) screenHandler).setPos(this.val$p_51604_.getBlockPos());
+        if (screenHandler instanceof HandlerWithContext context) {
+            context.setPos(this.val$p_51604_.getBlockPos());
         }
     }
 }

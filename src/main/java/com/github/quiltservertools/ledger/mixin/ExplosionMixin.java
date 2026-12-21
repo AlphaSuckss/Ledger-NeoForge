@@ -3,6 +3,7 @@ package com.github.quiltservertools.ledger.mixin;
 import com.github.quiltservertools.ledger.callbacks.BlockBreakCallback;
 import com.github.quiltservertools.ledger.callbacks.BlockPlaceCallback;
 import com.github.quiltservertools.ledger.utility.ExplosionAttribution;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.core.BlockPos;
@@ -22,16 +23,20 @@ public abstract class ExplosionMixin {
         )
     )
     private boolean ledgerExplosionFireCallback(Level world, BlockPos blockPos, BlockState blockState, Operation<Boolean> original) {
-        Explosion explosion = (Explosion) (Object) this;
+        try {
+            Explosion explosion = (Explosion) (Object) this;
 
-        BlockPlaceCallback.EVENT.invoker().place(
-            world,
-            blockPos,
-            blockState,
-            world.getBlockEntity(blockPos),
-            ExplosionAttribution.source(explosion),
-            ExplosionAttribution.player(explosion)
-        );
+            BlockPlaceCallback.EVENT.invoker().place(
+                world,
+                blockPos,
+                blockState,
+                world.getBlockEntity(blockPos),
+                ExplosionAttribution.source(explosion),
+                ExplosionAttribution.player(explosion)
+            );
+        } catch (Throwable t) {
+            Guard.report("ExplosionMixin", t);
+        }
         return original.call(world, blockPos, blockState);
     }
 
@@ -44,14 +49,18 @@ public abstract class ExplosionMixin {
         )
     )
     private void ledgerBlockExplodeCallback(BlockState blockState, Level world, BlockPos blockPos, Explosion explosion, Operation<Void> original) {
-        BlockBreakCallback.EVENT.invoker().breakBlock(
-            world,
-            blockPos,
-            blockState,
-            world.getBlockEntity(blockPos),
-            ExplosionAttribution.source(explosion),
-            ExplosionAttribution.player(explosion)
-        );
+        try {
+            BlockBreakCallback.EVENT.invoker().breakBlock(
+                world,
+                blockPos,
+                blockState,
+                world.getBlockEntity(blockPos),
+                ExplosionAttribution.source(explosion),
+                ExplosionAttribution.player(explosion)
+            );
+        } catch (Throwable t) {
+            Guard.report("ExplosionMixin", t);
+        }
         original.call(blockState, world, blockPos, explosion);
     }
 }

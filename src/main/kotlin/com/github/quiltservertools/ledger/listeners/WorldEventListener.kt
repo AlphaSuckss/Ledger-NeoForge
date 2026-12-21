@@ -8,6 +8,7 @@ import com.github.quiltservertools.ledger.callbacks.ItemRemoveCallback
 import com.github.quiltservertools.ledger.database.ActionQueueService
 import com.github.quiltservertools.ledger.database.DatabaseManager
 import com.github.quiltservertools.ledger.utility.LoggingContext
+import com.github.quiltservertools.ledger.utility.guard
 import kotlinx.coroutines.launch
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerLevel
@@ -19,7 +20,9 @@ fun registerWorldEventListeners() {
     ItemInsertCallback.EVENT.register(::onItemInsert)
     ItemRemoveCallback.EVENT.register(::onItemRemove)
     listen<LevelEvent.Load> { event ->
-        (event.level as? ServerLevel)?.let { onWorldLoad(it) }
+        guard("WorldEventListener") {
+            (event.level as? ServerLevel)?.let { onWorldLoad(it) }
+        }
     }
 }
 

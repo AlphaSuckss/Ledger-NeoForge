@@ -870,7 +870,7 @@ object DatabaseManager {
             this[Tables.Actions.blockState] = action.objectState
             this[Tables.Actions.oldBlockState] = action.oldObjectState
             this[Tables.Actions.sourceName] = getOrCreateSourceId(action.sourceName)
-            this[Tables.Actions.sourcePlayer] = action.sourceProfile?.let { getOrCreatePlayerId(it.id) }
+            this[Tables.Actions.sourcePlayer] = action.sourceProfile?.let { getOrCreatePlayerId(it) }
             this[Tables.Actions.extraData] = action.extraData
         }
     }
@@ -1044,8 +1044,14 @@ object DatabaseManager {
         ].id.value.also { cache.put(obj, it) }
     }
 
-    private fun getOrCreatePlayerId(playerId: UUID): Int =
-        getOrCreateObjectId(playerId, cache.playerKeys, Tables.Player, Tables.Players, Tables.Players.playerId)
+    private fun getOrCreatePlayerId(profile: GameProfile): Int {
+        getPlayerId(profile.id)?.let { return it }
+        val name = (profile.name?.takeIf { it.isNotBlank() } ?: profile.id.toString()).take(MAX_PLAYER_NAME_LENGTH)
+        return Tables.Players.insertAndGetId {
+            it[Tables.Players.playerId] = profile.id
+            it[Tables.Players.playerName] = name
+        }.value.also { cache.playerKeys.put(profile.id, it) }
+    }
 
     private fun sourceKey(source: String) = source.take(MAX_SOURCE_NAME_LENGTH)
 

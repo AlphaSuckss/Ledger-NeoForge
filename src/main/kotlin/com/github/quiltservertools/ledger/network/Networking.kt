@@ -11,6 +11,7 @@ import com.github.quiltservertools.ledger.network.packet.receiver.PurgeC2SPacket
 import com.github.quiltservertools.ledger.network.packet.receiver.RollbackC2SPacket
 import com.github.quiltservertools.ledger.network.packet.receiver.SearchC2SPacket
 import com.github.quiltservertools.ledger.network.packet.response.ResponseS2CPacket
+import com.github.quiltservertools.ledger.utility.guard
 import io.netty.buffer.Unpooled
 import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.resources.ResourceLocation
@@ -37,7 +38,7 @@ object Networking {
             val context = event.source
             val player = context.sender ?: return
             val payload = reader.apply(event.payload ?: return)
-            context.enqueueWork { handler.handle(payload, player) }
+            context.enqueueWork { guard("Networking") { handler.handle(payload, player) } }
             context.packetHandled = true
         }
     }
