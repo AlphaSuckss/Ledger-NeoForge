@@ -2,6 +2,7 @@ package com.github.quiltservertools.ledger.mixin.platform;
 
 import com.github.quiltservertools.ledger.platform.PlayerBlockBreakCallback;
 import com.github.quiltservertools.ledger.utility.BlockContents;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.LoggingContext;
 import com.github.quiltservertools.ledger.utility.MultiBlockLogging;
 import com.github.quiltservertools.ledger.utility.Sources;
@@ -39,9 +40,14 @@ public abstract class ServerPlayerGameModeMixin {
             @Local BlockEntity blockEntity,
             @Share("ledgerSnapshot") LocalRef<BlockEntity> snapshot
     ) {
-        snapshot.set(BlockContents.snapshot(level, blockEntity));
+        snapshot.set(blockEntity);
         LoggingContext.setBreaker(player);
-        LoggingContext.setBrokenPart(LoggingContext.multiBlocks() ? MultiBlockLogging.otherPartPos(originalState, pos) : null);
+        try {
+            snapshot.set(BlockContents.snapshot(level, blockEntity));
+            LoggingContext.setBrokenPart(LoggingContext.multiBlocks() ? MultiBlockLogging.otherPartPos(originalState, pos) : null);
+        } catch (Throwable t) {
+            Guard.report("ServerPlayerGameModeMixin", t);
+        }
     }
 
     @ModifyExpressionValue(method = "destroyBlock", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayerGameMode;removeBlock"))
@@ -54,8 +60,12 @@ public abstract class ServerPlayerGameModeMixin {
         LoggingContext.setBreaker(null);
         LoggingContext.setBrokenPart(null);
         if (removed) {
-            PlayerBlockBreakCallback.AFTER.invoker().afterBlockBreak(level, player, pos, originalState, snapshot.get());
-            MultiBlockLogging.logBrokenPart(level, pos, originalState, Sources.PLAYER, player);
+            try {
+                PlayerBlockBreakCallback.AFTER.invoker().afterBlockBreak(level, player, pos, originalState, snapshot.get());
+                MultiBlockLogging.logBrokenPart(level, pos, originalState, Sources.PLAYER, player);
+            } catch (Throwable t) {
+                Guard.report("ServerPlayerGameModeMixin", t);
+            }
         }
         return removed;
     }

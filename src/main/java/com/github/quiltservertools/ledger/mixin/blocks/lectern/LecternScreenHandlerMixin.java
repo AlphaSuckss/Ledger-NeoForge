@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.blocks.lectern;
 
 import com.github.quiltservertools.ledger.callbacks.ItemRemoveCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.PlayerLecternHook;
 import com.github.quiltservertools.ledger.utility.Sources;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -18,13 +19,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class LecternScreenHandlerMixin {
     @Inject(method = "clickMenuButton", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/Container;setChanged()V"))
     public void logPickBook(Player player, int id, CallbackInfoReturnable<Boolean> cir, @Local ItemStack itemStack) {
-        if (!(player instanceof ServerPlayer serverPlayer)) {
-            return;
+        try {
+            if (!(player instanceof ServerPlayer serverPlayer)) {
+                return;
+            }
+            BlockEntity blockEntity = PlayerLecternHook.getActiveHandlers().get(player);
+            if (blockEntity == null) {
+                return;
+            }
+            ItemRemoveCallback.EVENT.invoker().remove(itemStack, blockEntity.getBlockPos(), serverPlayer.level(), Sources.PLAYER, serverPlayer);
+        } catch (Throwable t) {
+            Guard.report("LecternScreenHandlerMixin", t);
         }
-        BlockEntity blockEntity = PlayerLecternHook.getActiveHandlers().get(player);
-        if (blockEntity == null) {
-            return;
-        }
-        ItemRemoveCallback.EVENT.invoker().remove(itemStack, blockEntity.getBlockPos(), serverPlayer.level(), Sources.PLAYER, serverPlayer);
     }
 }

@@ -2,6 +2,7 @@ package com.github.quiltservertools.ledger.utility
 
 import com.github.quiltservertools.ledger.actions.ActionType
 import com.github.quiltservertools.ledger.database.ActionQueueService
+import com.github.quiltservertools.ledger.utility.guard
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.ListTag
 import net.minecraft.nbt.StringTag
@@ -31,12 +32,14 @@ object DeathDrops {
 
     fun register() {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, LivingDropsEvent::class.java) { event ->
-            val death = dying[event.entity] ?: return@addListener
-            if (event.isCanceled) {
-                death.dropsLost = true
-                return@addListener
+            guard("DeathDrops") {
+                val death = dying[event.entity] ?: return@addListener
+                if (event.isCanceled) {
+                    death.dropsLost = true
+                    return@addListener
+                }
+                event.drops.forEach { death.drops.add(it.item.copy()) }
             }
-            event.drops.forEach { death.drops.add(it.item.copy()) }
         }
     }
 
