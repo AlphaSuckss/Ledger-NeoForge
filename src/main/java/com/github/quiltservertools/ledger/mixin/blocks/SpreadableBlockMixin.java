@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.blocks;
 
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.Sources;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -18,16 +19,20 @@ public abstract class SpreadableBlockMixin {
             target = "Lnet/minecraft/server/level/ServerLevel;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z",
             shift = At.Shift.AFTER))
     private void ledgerLogGrassToDirt(BlockState state, ServerLevel world, BlockPos pos, RandomSource random, CallbackInfo ci) {
-        if (state == world.getBlockState(pos)) {
-            return;
+        try {
+            if (state == world.getBlockState(pos)) {
+                return;
+            }
+            BlockChangeCallback.EVENT.invoker().changeBlock(
+                    world,
+                    pos,
+                    state,
+                    world.getBlockState(pos),
+                    null,
+                    null,
+                    Sources.TRAMPLE);
+        } catch (Throwable t) {
+            Guard.report("SpreadableBlockMixin", t);
         }
-        BlockChangeCallback.EVENT.invoker().changeBlock(
-                world,
-                pos,
-                state,
-                world.getBlockState(pos),
-                null,
-                null,
-                Sources.TRAMPLE);
     }
 }

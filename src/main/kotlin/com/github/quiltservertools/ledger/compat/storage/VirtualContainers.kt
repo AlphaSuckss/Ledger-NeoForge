@@ -8,6 +8,7 @@ import com.github.quiltservertools.ledger.config.LedgerSettings
 import com.github.quiltservertools.ledger.database.ActionQueueService
 import com.github.quiltservertools.ledger.utility.ItemData
 import com.github.quiltservertools.ledger.utility.Sources
+import com.github.quiltservertools.ledger.utility.guard
 import com.github.quiltservertools.ledger.utility.saveTag
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
@@ -40,23 +41,29 @@ object VirtualContainers {
 
     fun register() {
         PlayerInteractEvent.RightClickBlock.BUS.addListener(Consumer {
-            if (!it.level.isClientSide) lastClicked[it.entity.uuid] = it.pos.immutable() to it.level.gameTime
+            guard("VirtualContainers") {
+                if (!it.level.isClientSide) lastClicked[it.entity.uuid] = it.pos.immutable() to it.level.gameTime
+            }
         })
         PlayerContainerEvent.Open.BUS.addListener(Consumer { event ->
-            val player = event.entity as? ServerPlayer ?: return@Consumer
-            try {
-                open(player, event.container)
-            } catch (_: Exception) {
+            guard("VirtualContainers") {
+                val player = event.entity as? ServerPlayer ?: return@Consumer
+                try {
+                    open(player, event.container)
+                } catch (_: Exception) {
+                }
             }
         })
         PlayerContainerEvent.Close.BUS.addListener(Consumer { event ->
-            val player = event.entity as? ServerPlayer ?: return@Consumer
-            lastClicked.remove(player.uuid)
-            val session = sessions.remove(player.uuid) ?: return@Consumer
-            if (session.menu !== event.container) return@Consumer
-            try {
-                close(player, session)
-            } catch (_: Exception) {
+            guard("VirtualContainers") {
+                val player = event.entity as? ServerPlayer ?: return@Consumer
+                lastClicked.remove(player.uuid)
+                val session = sessions.remove(player.uuid) ?: return@Consumer
+                if (session.menu !== event.container) return@Consumer
+                try {
+                    close(player, session)
+                } catch (_: Exception) {
+                }
             }
         })
     }

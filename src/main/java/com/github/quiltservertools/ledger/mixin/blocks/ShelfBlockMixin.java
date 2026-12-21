@@ -2,6 +2,7 @@ package com.github.quiltservertools.ledger.mixin.blocks;
 
 import com.github.quiltservertools.ledger.callbacks.ItemInsertCallback;
 import com.github.quiltservertools.ledger.callbacks.ItemRemoveCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.Sources;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -24,7 +25,11 @@ public abstract class ShelfBlockMixin {
     private static ItemStack ledger$logSingleSwap(ShelfBlockEntity shelf, int slot, ItemStack inserted, Operation<ItemStack> original, ItemStack stack, Player player) {
         ItemStack insertedCopy = inserted.copy();
         ItemStack removed = original.call(shelf, slot, inserted);
-        ledger$log(shelf, insertedCopy, removed, player);
+        try {
+            ledger$log(shelf, insertedCopy, removed, player);
+        } catch (Throwable t) {
+            Guard.report("ShelfBlockMixin", t);
+        }
         return removed;
     }
 
@@ -32,7 +37,11 @@ public abstract class ShelfBlockMixin {
     private ItemStack ledger$logHotbarSwap(ShelfBlockEntity shelf, int slot, ItemStack inserted, Operation<ItemStack> original, Level level, BlockPos pos, Inventory inventory) {
         ItemStack insertedCopy = inserted.copy();
         ItemStack removed = original.call(shelf, slot, inserted);
-        ledger$log(shelf, insertedCopy, removed, inventory.player);
+        try {
+            ledger$log(shelf, insertedCopy, removed, inventory.player);
+        } catch (Throwable t) {
+            Guard.report("ShelfBlockMixin", t);
+        }
         return removed;
     }
 
