@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.blocks.lectern;
 
 import com.github.quiltservertools.ledger.callbacks.ItemInsertCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.PlayerLecternHook;
 import com.github.quiltservertools.ledger.utility.Sources;
 import net.minecraft.core.BlockPos;
@@ -22,13 +23,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class LecternBlockMixin {
     @Inject(method = "placeBook", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;playSound(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/core/BlockPos;Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V"))
     private static void logPutBook(Entity user, Level world, BlockPos pos, BlockState state, ItemStack stack, CallbackInfo ci) {
-        LecternBlockEntity blockEntity = (LecternBlockEntity) world.getBlockEntity(pos);
-        if (blockEntity == null) return;
-        ItemInsertCallback.EVENT.invoker().insert(blockEntity.getBook(), pos, (ServerLevel) world, Sources.PLAYER, user instanceof ServerPlayer serverPlayer ? serverPlayer : null);
+        try {
+            if (!(world instanceof ServerLevel serverLevel) || !(world.getBlockEntity(pos) instanceof LecternBlockEntity blockEntity)) return;
+            ItemInsertCallback.EVENT.invoker().insert(blockEntity.getBook(), pos, serverLevel, Sources.PLAYER, user instanceof ServerPlayer serverPlayer ? serverPlayer : null);
+        } catch (Throwable t) {
+            Guard.report("LecternBlockMixin", t);
+        }
     }
 
     @Inject(method = "openScreen", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;openMenu(Lnet/minecraft/world/MenuProvider;)Ljava/util/OptionalInt;"))
     public void storeLectern(Level world, BlockPos pos, Player player, CallbackInfo ci) {
-        PlayerLecternHook.getActiveHandlers().put(player, world.getBlockEntity(pos));
+        try {
+            PlayerLecternHook.getActiveHandlers().put(player, world.getBlockEntity(pos));
+        } catch (Throwable t) {
+            Guard.report("LecternBlockMixin", t);
+        }
     }
 }

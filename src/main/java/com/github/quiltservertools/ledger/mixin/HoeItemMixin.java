@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin;
 
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.Sources;
 import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.context.UseOnContext;
@@ -24,11 +25,15 @@ public abstract class HoeItemMixin {
     }
 
     private static void log(BlockState state, UseOnContext context) {
-        var player = context.getPlayer();
-        if (player != null) {
-            BlockChangeCallback.EVENT.invoker().changeBlock(context.getLevel(), context.getClickedPos(), context.getLevel().getBlockState(context.getClickedPos()), state, null, null, player);
-        } else {
-            BlockChangeCallback.EVENT.invoker().changeBlock(context.getLevel(), context.getClickedPos(), context.getLevel().getBlockState(context.getClickedPos()), state, null, null, Sources.INTERACT);
+        try {
+            var player = context.getPlayer();
+            if (player != null) {
+                BlockChangeCallback.EVENT.invoker().changeBlock(context.getLevel(), context.getClickedPos(), context.getLevel().getBlockState(context.getClickedPos()), state, null, null, player);
+            } else {
+                BlockChangeCallback.EVENT.invoker().changeBlock(context.getLevel(), context.getClickedPos(), context.getLevel().getBlockState(context.getClickedPos()), state, null, null, Sources.INTERACT);
+            }
+        } catch (Throwable t) {
+            Guard.report("HoeItemMixin", t);
         }
     }
 }

@@ -8,6 +8,7 @@ import com.github.quiltservertools.ledger.config.LedgerSettings
 import com.github.quiltservertools.ledger.database.ActionQueueService
 import com.github.quiltservertools.ledger.utility.ItemData
 import com.github.quiltservertools.ledger.utility.Sources
+import com.github.quiltservertools.ledger.utility.guard
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
@@ -40,23 +41,29 @@ object VirtualContainers {
 
     fun register() {
         NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.RightClickBlock::class.java) {
-            if (!it.level.isClientSide) lastClicked[it.entity.uuid] = it.pos.immutable() to it.level.gameTime
+            guard("VirtualContainers") {
+                if (!it.level.isClientSide) lastClicked[it.entity.uuid] = it.pos.immutable() to it.level.gameTime
+            }
         }
         NeoForge.EVENT_BUS.addListener(PlayerContainerEvent.Open::class.java) { event ->
-            val player = event.entity as? ServerPlayer ?: return@addListener
-            try {
-                open(player, event.container)
-            } catch (_: Exception) {
+            guard("VirtualContainers") {
+                val player = event.entity as? ServerPlayer ?: return@addListener
+                try {
+                    open(player, event.container)
+                } catch (_: Exception) {
+                }
             }
         }
         NeoForge.EVENT_BUS.addListener(PlayerContainerEvent.Close::class.java) { event ->
-            val player = event.entity as? ServerPlayer ?: return@addListener
-            lastClicked.remove(player.uuid)
-            val session = sessions.remove(player.uuid) ?: return@addListener
-            if (session.menu !== event.container) return@addListener
-            try {
-                close(player, session)
-            } catch (_: Exception) {
+            guard("VirtualContainers") {
+                val player = event.entity as? ServerPlayer ?: return@addListener
+                lastClicked.remove(player.uuid)
+                val session = sessions.remove(player.uuid) ?: return@addListener
+                if (session.menu !== event.container) return@addListener
+                try {
+                    close(player, session)
+                } catch (_: Exception) {
+                }
             }
         }
     }

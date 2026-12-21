@@ -2,6 +2,7 @@ package com.github.quiltservertools.ledger.mixin;
 
 import com.github.quiltservertools.ledger.callbacks.ItemInsertCallback;
 import com.github.quiltservertools.ledger.callbacks.ItemRemoveCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.HandledSlot;
 import com.github.quiltservertools.ledger.utility.HandlerWithContext;
 import com.github.quiltservertools.ledger.utility.ItemData;
@@ -42,41 +43,52 @@ public abstract class ScreenHandlerMixin implements HandlerWithContext {
 
     @Inject(method = "addSlot", at = @At(value = "HEAD"))
     private void ledgerGiveSlotHandlerReference(Slot slot, CallbackInfoReturnable<Slot> cir) {
-        ((HandledSlot) slot).setHandler((AbstractContainerMenu) (Object) this);
+        try {
+            ((HandledSlot) slot).setHandler((AbstractContainerMenu) (Object) this);
+        } catch (Throwable t) {
+            Guard.report("ScreenHandlerMixin", t);
+        }
     }
 
     @Inject(method = "clickMenuButton", at = @At(value = "HEAD"))
     private void ledgerButtonClickGetPlayer(Player player, int id, CallbackInfoReturnable<Boolean> cir) {
-        this.player = (ServerPlayer) player;
+        this.player = player instanceof ServerPlayer serverPlayer ? serverPlayer : null;
     }
 
     @Inject(method = "doClick", at = @At(value = "HEAD"))
     private void internalOnSlotClickGetPlayer(int slotIndex, int button, ClickType actionType, Player player, CallbackInfo ci) {
-        this.player = (ServerPlayer) player;
+        this.player = player instanceof ServerPlayer serverPlayer ? serverPlayer : null;
     }
 
     @Inject(method = "clicked", at = @At(value = "HEAD"))
     private void ledgerSlotClickGetPlayer(int slotIndex, int button, ClickType actionType, Player player, CallbackInfo ci) {
-        this.player = (ServerPlayer) player;
+        this.player = player instanceof ServerPlayer serverPlayer ? serverPlayer : null;
     }
 
     @Inject(method = "clearContainer", at = @At(value = "HEAD"))
     private void ledgerDropInventoryGetPlayer(Player player, Container inventory, CallbackInfo ci) {
-        this.player = (ServerPlayer) player;
+        this.player = player instanceof ServerPlayer serverPlayer ? serverPlayer : null;
     }
 
     @Inject(method = "removed", at = @At(value = "RETURN"))
     private void ledgerCloseScreenLogChanges(Player player, CallbackInfo ci) {
-        if (!player.level().isClientSide && !LoggingContext.isMenuBlacklisted((AbstractContainerMenu) (Object) this)) {
-            for (var entry : changedStacks.entrySet()) {
-                logChanges(entry.getKey(), entry.getValue(), player);
+        try {
+            if (!player.level().isClientSide && !LoggingContext.isMenuBlacklisted((AbstractContainerMenu) (Object) this)) {
+                for (var entry : changedStacks.entrySet()) {
+                    logChanges(entry.getKey(), entry.getValue(), player);
+                }
             }
+        } catch (Throwable t) {
+            Guard.report("ScreenHandlerMixin", t);
         }
         changedStacks.clear();
     }
 
     @Unique
     private void logChanges(BlockPos pos, Map<ItemData, Integer> changes, Player player) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !(player.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
         for (var pair : changes.keySet()) {
             ItemStack stack = pair.toStack();
             if (stack.isEmpty()) {
@@ -89,17 +101,17 @@ public abstract class ScreenHandlerMixin implements HandlerWithContext {
             int countAbs = Math.abs(count);
             List<ItemStack> splitStacks = new ArrayList<>();
             while (countAbs > 0) {
-                ItemStack addStack = stack.copyWithCount(Math.min(countAbs, stack.getMaxStackSize()));
+                ItemStack addStack = stack.copyWithCount(Math.min(countAbs, Math.max(1, stack.getMaxStackSize())));
                 splitStacks.add(addStack);
                 countAbs -= addStack.getCount();
             }
             if (count > 0) {
                 for (ItemStack splitStack : splitStacks) {
-                    ItemInsertCallback.EVENT.invoker().insert(splitStack, pos, (ServerLevel) player.level(), Sources.PLAYER, (ServerPlayer) player);
+                    ItemInsertCallback.EVENT.invoker().insert(splitStack, pos, serverLevel, Sources.PLAYER, serverPlayer);
                 }
             } else {
                 for (ItemStack splitStack : splitStacks) {
-                    ItemRemoveCallback.EVENT.invoker().remove(splitStack, pos, (ServerLevel) player.level(), Sources.PLAYER, (ServerPlayer) player);
+                    ItemRemoveCallback.EVENT.invoker().remove(splitStack, pos, serverLevel, Sources.PLAYER, serverPlayer);
                 }
             }
         }

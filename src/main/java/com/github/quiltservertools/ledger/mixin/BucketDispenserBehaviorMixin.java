@@ -2,6 +2,7 @@ package com.github.quiltservertools.ledger.mixin;
 
 import com.github.quiltservertools.ledger.callbacks.BlockBreakCallback;
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.LoggingContext;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -29,23 +30,32 @@ public abstract class BucketDispenserBehaviorMixin extends DefaultDispenseItemBe
             )
     )
     private ItemStack logFluidPickup(BucketPickup pickup, Player player, LevelAccessor access, BlockPos pos, BlockState blockState, Operation<ItemStack> original) {
-        BlockEntity oldBlockEntity = access.getBlockEntity(pos);
+        BlockEntity oldBlockEntity = null;
+        try {
+            oldBlockEntity = access.getBlockEntity(pos);
+        } catch (Throwable t) {
+            Guard.report("BucketDispenserBehaviorMixin", t);
+        }
         ItemStack result = original.call(pickup, player, access, pos, blockState);
-        if (!result.isEmpty() && access instanceof Level world) {
-            BlockState newState = world.getBlockState(pos);
-            if (blockState.liquid() || blockState.is(Blocks.POWDER_SNOW) || newState.isAir()) {
-                BlockBreakCallback.EVENT.invoker().breakBlock(world, pos, blockState, oldBlockEntity, LoggingContext.automatedSource());
-            } else {
-                BlockChangeCallback.EVENT.invoker().changeBlock(
-                        world,
-                        pos,
-                        blockState,
-                        newState,
-                        oldBlockEntity,
-                        world.getBlockEntity(pos),
-                        LoggingContext.automatedSource()
-                );
+        try {
+            if (!result.isEmpty() && access instanceof Level world) {
+                BlockState newState = world.getBlockState(pos);
+                if (blockState.liquid() || blockState.is(Blocks.POWDER_SNOW) || newState.isAir()) {
+                    BlockBreakCallback.EVENT.invoker().breakBlock(world, pos, blockState, oldBlockEntity, LoggingContext.automatedSource());
+                } else {
+                    BlockChangeCallback.EVENT.invoker().changeBlock(
+                            world,
+                            pos,
+                            blockState,
+                            newState,
+                            oldBlockEntity,
+                            world.getBlockEntity(pos),
+                            LoggingContext.automatedSource()
+                    );
+                }
             }
+        } catch (Throwable t) {
+            Guard.report("BucketDispenserBehaviorMixin", t);
         }
         return result;
     }

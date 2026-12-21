@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.blocks;
 
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.OpenableLogging;
 import com.github.quiltservertools.ledger.utility.Sources;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -29,12 +30,20 @@ public abstract class DoorBlockMixin {
 
     @Inject(method = "use", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
     public void logDoorInteraction(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit, CallbackInfoReturnable<InteractionResult> cir) {
-        BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, world.getBlockState(pos), state, null, null, Sources.INTERACT, player);
+        try {
+            BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, world.getBlockState(pos), state, null, null, Sources.INTERACT, player);
+        } catch (Throwable t) {
+            Guard.report("DoorBlockMixin", t);
+        }
     }
 
     @WrapOperation(method = "neighborChanged", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
     private boolean logRedstoneDoorInteraction(Level world, BlockPos pos, BlockState newState, int flags, Operation<Boolean> original) {
-        OpenableLogging.logRedstone(world, pos, newState);
+        try {
+            OpenableLogging.logRedstone(world, pos, newState);
+        } catch (Throwable t) {
+            Guard.report("DoorBlockMixin", t);
+        }
         return original.call(world, pos, newState, flags);
     }
 }

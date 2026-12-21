@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin;
 
 import com.github.quiltservertools.ledger.utility.CommandBlockLogging;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -28,9 +29,15 @@ public abstract class SetBlockCommandMixin {
             @Share("ledgerOldState") LocalRef<BlockState> oldState,
             @Share("ledgerOldBlockEntity") LocalRef<CompoundTag> oldBlockEntity
     ) {
-        ServerLevel world = source.getLevel();
-        oldState.set(world.getBlockState(pos));
-        oldBlockEntity.set(CommandBlockLogging.tag(world, world.getBlockEntity(pos)));
+        try {
+            ServerLevel world = source.getLevel();
+            oldState.set(world.getBlockState(pos));
+            oldBlockEntity.set(CommandBlockLogging.tag(world, world.getBlockEntity(pos)));
+        } catch (Throwable t) {
+            oldState.set(null);
+            oldBlockEntity.set(null);
+            Guard.report("SetBlockCommandMixin", t);
+        }
     }
 
     @WrapOperation(method = "setBlock", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;destroyBlock(Lnet/minecraft/core/BlockPos;Z)Z"))
@@ -44,7 +51,11 @@ public abstract class SetBlockCommandMixin {
             @Share("ledgerOldBlockEntity") LocalRef<CompoundTag> oldBlockEntity
     ) {
         boolean destroyed = original.call(world, pos, drop);
-        CommandBlockLogging.logDestroyed(world, pos, oldState, oldBlockEntity, source);
+        try {
+            CommandBlockLogging.logDestroyed(world, pos, oldState, oldBlockEntity, source);
+        } catch (Throwable t) {
+            Guard.report("SetBlockCommandMixin", t);
+        }
         return destroyed;
     }
 
@@ -61,7 +72,11 @@ public abstract class SetBlockCommandMixin {
     ) {
         boolean placed = original.call(instance, world, pos, flags);
         if (placed) {
-            CommandBlockLogging.log(world, pos, oldState.get(), oldBlockEntity.get(), instance.getState(), source);
+            try {
+                CommandBlockLogging.log(world, pos, oldState.get(), oldBlockEntity.get(), instance.getState(), source);
+            } catch (Throwable t) {
+                Guard.report("SetBlockCommandMixin", t);
+            }
         }
         return placed;
     }

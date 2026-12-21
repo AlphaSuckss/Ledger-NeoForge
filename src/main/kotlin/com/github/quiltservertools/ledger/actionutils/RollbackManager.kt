@@ -12,6 +12,7 @@ import com.github.quiltservertools.ledger.logWarn
 import com.github.quiltservertools.ledger.utility.QueryJobs
 import com.github.quiltservertools.ledger.utility.Sources
 import com.github.quiltservertools.ledger.utility.TextColorPallet
+import com.github.quiltservertools.ledger.utility.guard
 import com.github.quiltservertools.ledger.utility.literal
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
@@ -96,8 +97,8 @@ object RollbackManager {
     private var costActions = 0L
 
     fun register() {
-        NeoForge.EVENT_BUS.addListener(TickEvent.ServerTickEvent::class.java) { if (it.phase == TickEvent.Phase.END) tick(it.server) }
-        NeoForge.EVENT_BUS.addListener(ServerStoppingEvent::class.java) { stop() }
+        NeoForge.EVENT_BUS.addListener(TickEvent.ServerTickEvent::class.java) { guard("RollbackManager") { if (it.phase == TickEvent.Phase.END) tick(it.server) } }
+        NeoForge.EVENT_BUS.addListener(ServerStoppingEvent::class.java) { guard("RollbackManager") { stop() } }
         Ledger.launch {
             for (job in saves) {
                 try {
