@@ -50,6 +50,7 @@ legacyForge {
 mixin {
     add sourceSets.main, 'ledger.refmap.json'
     config 'ledger.mixins.json'
+    config 'ledger.compat.mixins.json'
 }
 
 repositories {
@@ -141,7 +142,7 @@ processResources {
 def ledgerManifest = [
     'Implementation-Title'  : 'Ledger',
     'Implementation-Version': project.mod_version,
-    'MixinConfigs'          : 'ledger.mixins.json'
+    'MixinConfigs'          : 'ledger.mixins.json,ledger.compat.mixins.json'
 ]
 
 jar {

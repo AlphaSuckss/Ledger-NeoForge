@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.blocks;
 
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.Sources;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
@@ -29,14 +30,18 @@ public abstract class JukeBoxBlockMixin {
             target = "Lnet/minecraft/world/level/block/entity/JukeboxBlockEntity;popOutRecord()V"))
     private void ledgerLogDiscRemoved(BlockState blockState, Level world, BlockPos pos, Player player,
                                       InteractionHand hand, BlockHitResult hit, CallbackInfoReturnable<InteractionResult> cir) {
-        BlockChangeCallback.EVENT.invoker().changeBlock(
-                world,
-                pos,
-                blockState,
-                blockState.setValue(HAS_RECORD, false),
-                world.getBlockEntity(pos),
-                null,
-                Sources.INTERACT,
-                player);
+        try {
+            BlockChangeCallback.EVENT.invoker().changeBlock(
+                    world,
+                    pos,
+                    blockState,
+                    blockState.setValue(HAS_RECORD, false),
+                    world.getBlockEntity(pos),
+                    null,
+                    Sources.INTERACT,
+                    player);
+        } catch (Throwable t) {
+            Guard.report("JukeBoxBlockMixin", t);
+        }
     }
 }

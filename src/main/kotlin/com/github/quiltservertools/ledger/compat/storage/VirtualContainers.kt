@@ -9,6 +9,7 @@ import com.github.quiltservertools.ledger.config.LedgerSettings
 import com.github.quiltservertools.ledger.database.ActionQueueService
 import com.github.quiltservertools.ledger.utility.ItemData
 import com.github.quiltservertools.ledger.utility.Sources
+import com.github.quiltservertools.ledger.utility.guard
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
@@ -40,23 +41,29 @@ object VirtualContainers {
 
     fun register() {
         listen<PlayerInteractEvent.RightClickBlock> {
-            if (!it.level.isClientSide) lastClicked[it.entity.uuid] = it.pos.immutable() to it.level.gameTime
+            guard("VirtualContainers") {
+                if (!it.level.isClientSide) lastClicked[it.entity.uuid] = it.pos.immutable() to it.level.gameTime
+            }
         }
         listen<PlayerContainerEvent.Open> { event ->
-            val player = event.entity as? ServerPlayer ?: return@listen
-            try {
-                open(player, event.container)
-            } catch (_: Exception) {
+            guard("VirtualContainers") {
+                val player = event.entity as? ServerPlayer ?: return@listen
+                try {
+                    open(player, event.container)
+                } catch (_: Exception) {
+                }
             }
         }
         listen<PlayerContainerEvent.Close> { event ->
-            val player = event.entity as? ServerPlayer ?: return@listen
-            lastClicked.remove(player.uuid)
-            val session = sessions.remove(player.uuid) ?: return@listen
-            if (session.menu !== event.container) return@listen
-            try {
-                close(player, session)
-            } catch (_: Exception) {
+            guard("VirtualContainers") {
+                val player = event.entity as? ServerPlayer ?: return@listen
+                lastClicked.remove(player.uuid)
+                val session = sessions.remove(player.uuid) ?: return@listen
+                if (session.menu !== event.container) return@listen
+                try {
+                    close(player, session)
+                } catch (_: Exception) {
+                }
             }
         }
     }

@@ -11,6 +11,7 @@ import com.github.quiltservertools.ledger.config.LedgerSettings
 import com.github.quiltservertools.ledger.logInfo
 import com.github.quiltservertools.ledger.platform.listen
 import com.github.quiltservertools.ledger.registry.ActionRegistry
+import com.github.quiltservertools.ledger.utility.guard
 import com.uchuhimo.konf.Item
 import net.minecraftforge.event.TickEvent
 import net.minecraftforge.fml.ModList
@@ -40,7 +41,7 @@ object Compat {
         }
         if (isLoaded(CREATE)) {
             ActionRegistry.registerActionType { ContraptionMoveActionType() }
-            listen<TickEvent.ServerTickEvent> { if (it.phase == TickEvent.Phase.START) CreateCompat.clear() }
+            listen<TickEvent.ServerTickEvent> { guard("Compat") { if (it.phase == TickEvent.Phase.START) CreateCompat.clear() } }
             logInfo("Create compat active")
         }
         if (isLoaded(FTB_CHUNKS)) logInfo("FTB Chunks compat active")

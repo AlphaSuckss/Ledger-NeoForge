@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.compat.create;
 
 import com.github.quiltservertools.ledger.compat.create.CreateCompat;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Share;
@@ -37,19 +38,27 @@ public abstract class ContraptionMixin {
 
     @Inject(method = "removeBlocksFromWorld", at = @At("HEAD"), require = 0)
     private void ledger$snapshotRemoved(Level level, BlockPos offset, CallbackInfo ci, @Share("ledgerRemoved") LocalRef<Object> snapshots) {
-        if (anchor == null) {
+        if (anchor == null || blocks == null) {
             return;
         }
-        List<BlockPos> positions = new ArrayList<>(blocks.size());
-        for (StructureTemplate.StructureBlockInfo info : blocks.values()) {
-            positions.add(info.pos().offset(anchor).offset(offset));
+        try {
+            List<BlockPos> positions = new ArrayList<>(blocks.size());
+            for (StructureTemplate.StructureBlockInfo info : blocks.values()) {
+                positions.add(info.pos().offset(anchor).offset(offset));
+            }
+            snapshots.set(CreateCompat.snapshotAll(level, positions));
+        } catch (Throwable t) {
+            Guard.report("ContraptionMixin", t);
         }
-        snapshots.set(CreateCompat.snapshotAll(level, positions));
     }
 
     @Inject(method = "removeBlocksFromWorld", at = @At("RETURN"), require = 0)
     private void ledger$logRemoved(Level level, BlockPos offset, CallbackInfo ci, @Share("ledgerRemoved") LocalRef<Object> snapshots) {
-        CreateCompat.onRemoved(level, snapshots.get(), entity);
+        try {
+            CreateCompat.onRemoved(level, snapshots.get(), entity);
+        } catch (Throwable t) {
+            Guard.report("ContraptionMixin", t);
+        }
     }
 
     @WrapOperation(
@@ -69,12 +78,20 @@ public abstract class ContraptionMixin {
             Operation<Boolean> original,
             @Share("ledgerPlaced") LocalRef<Object> placed
     ) {
-        placed.set(CreateCompat.recordPlacement(placed.get(), level, pos));
+        try {
+            placed.set(CreateCompat.recordPlacement(placed.get(), level, pos));
+        } catch (Throwable t) {
+            Guard.report("ContraptionMixin", t);
+        }
         return original.call(level, pos, state, flags);
     }
 
     @Inject(method = "addBlocksToWorld", at = @At("RETURN"), require = 0)
     private void ledger$logPlaced(Level level, StructureTransform transform, CallbackInfo ci, @Share("ledgerPlaced") LocalRef<Object> placed) {
-        CreateCompat.onPlaced(level, placed.get(), entity);
+        try {
+            CreateCompat.onPlaced(level, placed.get(), entity);
+        } catch (Throwable t) {
+            Guard.report("ContraptionMixin", t);
+        }
     }
 }

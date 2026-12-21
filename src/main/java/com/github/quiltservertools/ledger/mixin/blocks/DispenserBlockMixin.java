@@ -2,6 +2,7 @@ package com.github.quiltservertools.ledger.mixin.blocks;
 
 import com.github.quiltservertools.ledger.utility.DispenserLogging;
 import com.github.quiltservertools.ledger.utility.DispenserSnapshot;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.LoggingContext;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -23,11 +24,18 @@ public abstract class DispenserBlockMixin {
             )
     )
     private ItemStack ledgerLogDispense(DispenseItemBehavior behavior, BlockSource source, ItemStack stack, Operation<ItemStack> original) {
-        if (!LoggingContext.dispensers() || LoggingContext.getDispensing()) {
+        DispenserSnapshot snapshot = null;
+        try {
+            if (LoggingContext.dispensers() && !LoggingContext.getDispensing()) {
+                snapshot = DispenserLogging.before(source);
+            }
+        } catch (Throwable t) {
+            Guard.report("DispenserBlockMixin", t);
+        }
+        if (snapshot == null) {
             return original.call(behavior, source, stack);
         }
 
-        DispenserSnapshot snapshot = DispenserLogging.before(source);
         LoggingContext.setDispensing(true);
         LoggingContext.setDispenserHandled(false);
         ItemStack result;
@@ -36,7 +44,11 @@ public abstract class DispenserBlockMixin {
         } finally {
             LoggingContext.setDispensing(false);
         }
-        DispenserLogging.after(source, snapshot, stack, result, LoggingContext.getDispenserHandled());
+        try {
+            DispenserLogging.after(source, snapshot, stack, result, LoggingContext.getDispenserHandled());
+        } catch (Throwable t) {
+            Guard.report("DispenserBlockMixin", t);
+        }
         return result;
     }
 }

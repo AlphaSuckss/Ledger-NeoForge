@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.compat.carryon;
 
 import com.github.quiltservertools.ledger.compat.carryon.CarryOnCompat;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import net.minecraft.core.BlockPos;
@@ -29,7 +30,11 @@ public abstract class PickupHandlerMixin {
             CallbackInfoReturnable<Boolean> cir,
             @Share("ledgerBlock") LocalRef<Object> snapshot
     ) {
-        snapshot.set(CarryOnCompat.snapshotBlock(level, pos));
+        try {
+            snapshot.set(CarryOnCompat.snapshotBlock(level, pos));
+        } catch (Throwable t) {
+            Guard.report("PickupHandlerMixin", t);
+        }
     }
 
     @Inject(method = "tryPickUpBlock", at = @At("RETURN"), require = 0)
@@ -41,8 +46,12 @@ public abstract class PickupHandlerMixin {
             CallbackInfoReturnable<Boolean> cir,
             @Share("ledgerBlock") LocalRef<Object> snapshot
     ) {
-        if (cir.getReturnValueZ()) {
-            CarryOnCompat.onBlockPickedUp(player, level, pos, snapshot.get());
+        try {
+            if (cir.getReturnValueZ()) {
+                CarryOnCompat.onBlockPickedUp(player, level, pos, snapshot.get());
+            }
+        } catch (Throwable t) {
+            Guard.report("PickupHandlerMixin", t);
         }
     }
 
@@ -54,7 +63,11 @@ public abstract class PickupHandlerMixin {
             CallbackInfoReturnable<Boolean> cir,
             @Share("ledgerEntity") LocalRef<Object> snapshot
     ) {
-        snapshot.set(CarryOnCompat.snapshotEntity(entity));
+        try {
+            snapshot.set(CarryOnCompat.snapshotEntity(entity));
+        } catch (Throwable t) {
+            Guard.report("PickupHandlerMixin", t);
+        }
     }
 
     @Inject(method = "tryPickupEntity", at = @At("RETURN"), require = 0)
@@ -65,8 +78,12 @@ public abstract class PickupHandlerMixin {
             CallbackInfoReturnable<Boolean> cir,
             @Share("ledgerEntity") LocalRef<Object> snapshot
     ) {
-        if (cir.getReturnValueZ()) {
-            CarryOnCompat.onEntityPickedUp(player, snapshot.get());
+        try {
+            if (cir.getReturnValueZ()) {
+                CarryOnCompat.onEntityPickedUp(player, snapshot.get());
+            }
+        } catch (Throwable t) {
+            Guard.report("PickupHandlerMixin", t);
         }
     }
 }

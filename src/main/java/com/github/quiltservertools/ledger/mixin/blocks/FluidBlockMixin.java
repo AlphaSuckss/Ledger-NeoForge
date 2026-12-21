@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.blocks;
 
 import com.github.quiltservertools.ledger.callbacks.BlockPlaceCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.LoggingContext;
 import com.github.quiltservertools.ledger.utility.Sources;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -20,14 +21,18 @@ public abstract class FluidBlockMixin {
     )
     private static void ledgerLogFluidBlockForm(FluidInteractionRegistry.FluidInteraction instance, Level world, BlockPos blockPos, BlockPos relativePos, FluidState fluidState, Operation<Void> original) {
         original.call(instance, world, blockPos, relativePos, fluidState);
-        if (!LoggingContext.fluidSolidify()) return;
+        try {
+            if (!LoggingContext.fluidSolidify()) return;
 
-        BlockPlaceCallback.EVENT.invoker().place(
-                world,
-                blockPos,
-                world.getBlockState(blockPos),
-                null,
-                Sources.FLUID
-        );
+            BlockPlaceCallback.EVENT.invoker().place(
+                    world,
+                    blockPos,
+                    world.getBlockState(blockPos),
+                    null,
+                    Sources.FLUID
+            );
+        } catch (Throwable t) {
+            Guard.report("FluidBlockMixin", t);
+        }
     }
 }
