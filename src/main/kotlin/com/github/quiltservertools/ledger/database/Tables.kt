@@ -9,7 +9,7 @@ import org.jetbrains.exposed.sql.alias
 import org.jetbrains.exposed.sql.javatime.timestamp
 import java.time.Instant
 
-private const val MAX_PLAYER_NAME_LENGTH = 16
+internal const val MAX_PLAYER_NAME_LENGTH = 16
 private const val MAX_ACTION_NAME_LENGTH = 16
 private const val MAX_IDENTIFIER_LENGTH = 191
 internal const val MAX_SOURCE_NAME_LENGTH = 30

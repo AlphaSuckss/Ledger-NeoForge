@@ -1,5 +1,6 @@
 package com.github.quiltservertools.ledger.callbacks
 
+import com.github.quiltservertools.ledger.utility.guard
 import net.minecraft.core.BlockPos
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.entity.BlockEntity
@@ -14,7 +15,9 @@ fun interface BlockMeltCallback {
             EventFactory.createArrayBacked(BlockMeltCallback::class.java) { listeners ->
                 BlockMeltCallback { world, pos, oldState, newState, entity ->
                     for (listener in listeners) {
-                        listener.melt(world, pos, oldState, newState, entity)
+                        guard("BlockMeltCallback") {
+                            listener.melt(world, pos, oldState, newState, entity)
+                        }
                     }
                 }
             }

@@ -2,6 +2,7 @@ package com.github.quiltservertools.ledger.mixin.blocks;
 
 import com.github.quiltservertools.ledger.callbacks.BlockBreakCallback;
 import com.github.quiltservertools.ledger.callbacks.BlockPlaceCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.LoggingContext;
 import com.github.quiltservertools.ledger.utility.Sources;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -32,8 +33,12 @@ public abstract class FireBlockMixin {
             )
     )
     private void ledgerBlockBurnBreakInvoker(Level world, BlockPos pos, int spreadFactor, RandomSource random, int currentAge, Direction face, CallbackInfo ci, @Local BlockState blockState) {
-        if (blockState.getBlock() != Blocks.FIRE) {
-            BlockBreakCallback.EVENT.invoker().breakBlock(world, pos, blockState, world.getBlockEntity(pos) != null ? world.getBlockEntity(pos) : null, Sources.FIRE);
+        try {
+            if (blockState.getBlock() != Blocks.FIRE) {
+                BlockBreakCallback.EVENT.invoker().breakBlock(world, pos, blockState, world.getBlockEntity(pos) != null ? world.getBlockEntity(pos) : null, Sources.FIRE);
+            }
+        } catch (Throwable t) {
+            Guard.report("FireBlockMixin", t);
         }
     }
 
@@ -47,8 +52,12 @@ public abstract class FireBlockMixin {
             )
     )
     private void ledgerBlockBurnReplaceInvoker(Level world, BlockPos pos, int spreadFactor, RandomSource random, int currentAge, Direction face, CallbackInfo ci, @Local BlockState blockState) {
-        if (blockState.getBlock() != Blocks.FIRE) {
-            BlockBreakCallback.EVENT.invoker().breakBlock(world, pos, blockState, world.getBlockEntity(pos) != null ? world.getBlockEntity(pos) : null, Sources.FIRE);
+        try {
+            if (blockState.getBlock() != Blocks.FIRE) {
+                BlockBreakCallback.EVENT.invoker().breakBlock(world, pos, blockState, world.getBlockEntity(pos) != null ? world.getBlockEntity(pos) : null, Sources.FIRE);
+            }
+        } catch (Throwable t) {
+            Guard.report("FireBlockMixin", t);
         }
     }
 
@@ -60,10 +69,21 @@ public abstract class FireBlockMixin {
             )
     )
     private boolean ledgerLogFireSpread(ServerLevel world, BlockPos targetPos, BlockState fireState, int flags, Operation<Boolean> original, @Local(argsOnly = true) BlockPos pos) {
-        boolean spread = !targetPos.equals(pos) && world.getBlockState(targetPos).isAir();
+        boolean spread = false;
+        try {
+            spread = !targetPos.equals(pos) && world.getBlockState(targetPos).isAir();
+        } catch (Throwable t) {
+            Guard.report("FireBlockMixin", t);
+        }
         boolean result = original.call(world, targetPos, fireState, flags);
-        if (result && spread && LoggingContext.fireSpread()) {
-            BlockPlaceCallback.EVENT.invoker().place(world, targetPos.immutable(), world.getBlockState(targetPos), null, Sources.FIRE);
+        if (result && spread) {
+            try {
+                if (LoggingContext.fireSpread()) {
+                    BlockPlaceCallback.EVENT.invoker().place(world, targetPos.immutable(), world.getBlockState(targetPos), null, Sources.FIRE);
+                }
+            } catch (Throwable t) {
+                Guard.report("FireBlockMixin", t);
+            }
         }
         return result;
     }

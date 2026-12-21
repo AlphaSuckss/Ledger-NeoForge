@@ -1,5 +1,6 @@
 package com.github.quiltservertools.ledger.mixin.platform;
 
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.PlacementBuffer;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -19,12 +20,21 @@ import java.util.List;
 public abstract class ForgeHooksMixin {
     @WrapMethod(method = "onPlaceItemIntoWorld")
     private static InteractionResult ledger$bufferPlacement(UseOnContext context, Operation<InteractionResult> original) {
-        boolean buffering = PlacementBuffer.begin(context.getLevel());
+        boolean buffering = false;
+        try {
+            buffering = PlacementBuffer.begin(context.getLevel());
+        } catch (Throwable t) {
+            Guard.report("ForgeHooksMixin", t);
+        }
         try {
             return original.call(context);
         } finally {
             if (buffering) {
-                PlacementBuffer.end();
+                try {
+                    PlacementBuffer.end();
+                } catch (Throwable t) {
+                    Guard.report("ForgeHooksMixin", t);
+                }
             }
         }
     }
@@ -36,7 +46,11 @@ public abstract class ForgeHooksMixin {
     private static boolean ledger$readPlaceResult(Entity entity, BlockSnapshot snapshot, Direction direction, Operation<Boolean> original) {
         boolean cancelled = original.call(entity, snapshot, direction);
         if (cancelled) {
-            PlacementBuffer.cancel();
+            try {
+                PlacementBuffer.cancel();
+            } catch (Throwable t) {
+                Guard.report("ForgeHooksMixin", t);
+            }
         }
         return cancelled;
     }
@@ -48,7 +62,11 @@ public abstract class ForgeHooksMixin {
     private static boolean ledger$readMultiPlaceResult(Entity entity, List<BlockSnapshot> snapshots, Direction direction, Operation<Boolean> original) {
         boolean cancelled = original.call(entity, snapshots, direction);
         if (cancelled) {
-            PlacementBuffer.cancel();
+            try {
+                PlacementBuffer.cancel();
+            } catch (Throwable t) {
+                Guard.report("ForgeHooksMixin", t);
+            }
         }
         return cancelled;
     }

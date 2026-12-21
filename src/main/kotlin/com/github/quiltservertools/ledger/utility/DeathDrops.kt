@@ -32,12 +32,14 @@ object DeathDrops {
 
     fun register() {
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, LivingDropsEvent::class.java) { event ->
-            val death = dying[event.entity] ?: return@addListener
-            if (event.isCanceled) {
-                death.dropsLost = true
-                return@addListener
+            guard("DeathDrops") {
+                val death = dying[event.entity] ?: return@addListener
+                if (event.isCanceled) {
+                    death.dropsLost = true
+                    return@addListener
+                }
+                event.drops.forEach { death.drops.add(it.item.copy()) }
             }
-            event.drops.forEach { death.drops.add(it.item.copy()) }
         }
     }
 

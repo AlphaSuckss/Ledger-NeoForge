@@ -2,6 +2,7 @@ package com.github.quiltservertools.ledger.mixin;
 
 import com.github.quiltservertools.ledger.callbacks.BlockBreakCallback;
 import com.github.quiltservertools.ledger.utility.ExplosionAttribution;
+import com.github.quiltservertools.ledger.utility.Guard;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Explosion;
@@ -25,13 +26,17 @@ public abstract class AbstractBlockMixin {
             )
     )
     private void ledgerBlockExplodeCallback(BlockState blockState, Level world, BlockPos blockPos, Explosion explosion, BiConsumer<ItemStack, BlockPos> biConsumer, CallbackInfo ci) {
-        BlockBreakCallback.EVENT.invoker().breakBlock(
-                world,
-                blockPos,
-                blockState,
-                world.getBlockEntity(blockPos),
-                ExplosionAttribution.source(explosion),
-                ExplosionAttribution.player(explosion)
-        );
+        try {
+            BlockBreakCallback.EVENT.invoker().breakBlock(
+                    world,
+                    blockPos,
+                    blockState,
+                    world.getBlockEntity(blockPos),
+                    ExplosionAttribution.source(explosion),
+                    ExplosionAttribution.player(explosion)
+            );
+        } catch (Throwable t) {
+            Guard.report("AbstractBlockMixin", t);
+        }
     }
 }
