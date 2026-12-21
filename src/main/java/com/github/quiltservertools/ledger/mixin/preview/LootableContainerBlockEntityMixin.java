@@ -24,8 +24,8 @@ public abstract class LootableContainerBlockEntityMixin extends BaseContainerBlo
     @Inject(method = "createMenu(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/inventory/AbstractContainerMenu;", at = @At("RETURN"))
     private void addPositionContext(int i, Inventory playerInventory, Player playerEntity, CallbackInfoReturnable<AbstractContainerMenu> cir) {
         AbstractContainerMenu screenHandler = cir.getReturnValue();
-        if (screenHandler != null) {
-            ((HandlerWithContext) screenHandler).setPos(this.getBlockPos());
+        if (screenHandler instanceof HandlerWithContext context) {
+            context.setPos(this.getBlockPos());
         }
     }
 

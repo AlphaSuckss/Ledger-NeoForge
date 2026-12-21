@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin;
 
 import com.github.quiltservertools.ledger.utility.CommandBlockLogging;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -38,10 +39,20 @@ public abstract class FillCommandMixin {
             @Share("ledgerOldState") LocalRef<BlockState> oldState,
             @Share("ledgerOldBlockEntity") LocalRef<CompoundTag> oldBlockEntity
     ) {
-        oldState.set(world.getBlockState(pos));
-        oldBlockEntity.set(CommandBlockLogging.tag(world, world.getBlockEntity(pos)));
+        try {
+            oldState.set(world.getBlockState(pos));
+            oldBlockEntity.set(CommandBlockLogging.tag(world, world.getBlockEntity(pos)));
+        } catch (Throwable t) {
+            oldState.set(null);
+            oldBlockEntity.set(null);
+            Guard.report("FillCommandMixin", t);
+        }
         BlockInput result = original.call(filter, area, pos, block, world);
-        CommandBlockLogging.logDestroyed(world, pos, oldState, oldBlockEntity, source);
+        try {
+            CommandBlockLogging.logDestroyed(world, pos, oldState, oldBlockEntity, source);
+        } catch (Throwable t) {
+            Guard.report("FillCommandMixin", t);
+        }
         return result;
     }
 
@@ -64,7 +75,11 @@ public abstract class FillCommandMixin {
     ) {
         boolean placed = original.call(instance, world, pos, flags);
         if (placed) {
-            CommandBlockLogging.log(world, pos, oldState.get(), oldBlockEntity.get(), instance.getState(), source);
+            try {
+                CommandBlockLogging.log(world, pos, oldState.get(), oldBlockEntity.get(), instance.getState(), source);
+            } catch (Throwable t) {
+                Guard.report("FillCommandMixin", t);
+            }
         }
         return placed;
     }
