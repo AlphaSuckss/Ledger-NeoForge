@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.blocks.cauldron;
 
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.Sources;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -25,19 +26,31 @@ public abstract class CauldronBehaviorMixin {
             target = "Lnet/minecraft/core/cauldron/CauldronInteraction;interact(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/ItemInteractionResult;"))
     private ItemInteractionResult ledgerLogCauldronInteraction(CauldronInteraction interaction, BlockState state, Level world, BlockPos pos,
                                                               Player player, InteractionHand hand, ItemStack stack, Operation<ItemInteractionResult> original) {
-        Item item = stack.getItem();
+        Item item = null;
+        try {
+            item = stack.getItem();
+        } catch (Throwable t) {
+            Guard.report("CauldronBehaviorMixin", t);
+        }
         ItemInteractionResult result = original.call(interaction, state, world, pos, player, hand, stack);
-        if (world.isClientSide()) {
+        if (item == null) {
             return result;
         }
-        BlockState newState = world.getBlockState(pos);
-        if (newState == state) {
-            return result;
-        }
-        if (item == Items.BUCKET && newState.is(Blocks.CAULDRON)) {
-            ledgerLogCauldronChange(world, pos, state, newState, Sources.DRAIN, player);
-        } else if (item == Items.WATER_BUCKET || item == Items.LAVA_BUCKET || item == Items.POWDER_SNOW_BUCKET || item == Items.POTION) {
-            ledgerLogCauldronChange(world, pos, state, newState, Sources.FILL, player);
+        try {
+            if (world.isClientSide()) {
+                return result;
+            }
+            BlockState newState = world.getBlockState(pos);
+            if (newState == state) {
+                return result;
+            }
+            if (item == Items.BUCKET && newState.is(Blocks.CAULDRON)) {
+                ledgerLogCauldronChange(world, pos, state, newState, Sources.DRAIN, player);
+            } else if (item == Items.WATER_BUCKET || item == Items.LAVA_BUCKET || item == Items.POWDER_SNOW_BUCKET || item == Items.POTION) {
+                ledgerLogCauldronChange(world, pos, state, newState, Sources.FILL, player);
+            }
+        } catch (Throwable t) {
+            Guard.report("CauldronBehaviorMixin", t);
         }
         return result;
     }

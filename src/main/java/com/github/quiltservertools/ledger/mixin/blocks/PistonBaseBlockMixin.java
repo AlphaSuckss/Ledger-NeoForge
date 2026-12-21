@@ -1,5 +1,6 @@
 package com.github.quiltservertools.ledger.mixin.blocks;
 
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.LoggingContext;
 import com.github.quiltservertools.ledger.utility.PistonLogging;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -37,8 +38,14 @@ public abstract class PistonBaseBlockMixin {
             @Local(argsOnly = true) boolean extending
     ) {
         boolean result = original.call(resolver);
-        if (result && !level.isClientSide && LoggingContext.pistons()) {
-            PistonLogging.logMove(level, pos, facing, extending, isSticky, resolver.getToPush(), resolver.getToDestroy());
+        if (result && !level.isClientSide) {
+            try {
+                if (LoggingContext.pistons()) {
+                    PistonLogging.logMove(level, pos, facing, extending, isSticky, resolver.getToPush(), resolver.getToDestroy());
+                }
+            } catch (Throwable t) {
+                Guard.report("PistonBaseBlockMixin", t);
+            }
         }
         return result;
     }

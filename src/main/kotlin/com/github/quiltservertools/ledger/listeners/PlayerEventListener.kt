@@ -11,6 +11,7 @@ import com.github.quiltservertools.ledger.network.Networking.disableNetworking
 import com.github.quiltservertools.ledger.platform.PlayerBlockBreakCallback
 import com.github.quiltservertools.ledger.platform.listen
 import com.github.quiltservertools.ledger.utility.LoggingContext
+import com.github.quiltservertools.ledger.utility.guard
 import com.github.quiltservertools.ledger.utility.inspectBlock
 import com.github.quiltservertools.ledger.utility.isInspecting
 import net.minecraft.core.BlockPos
@@ -31,10 +32,10 @@ import kotlinx.coroutines.launch
 
 fun registerPlayerListeners() {
     PlayerBlockBreakCallback.AFTER.register(::onBlockBreak)
-    listen<PlayerEvent.PlayerLoggedInEvent> { onJoin(it.entity as ServerPlayer) }
-    listen<PlayerEvent.PlayerLoggedOutEvent> { onLeave(it.entity as ServerPlayer) }
-    listen<PlayerInteractEvent.LeftClickBlock>(handler = ::onBlockAttack)
-    listen<PlayerInteractEvent.RightClickBlock>(handler = ::onUseBlock)
+    listen<PlayerEvent.PlayerLoggedInEvent> { guard("PlayerEventListener") { onJoin(it.entity as ServerPlayer) } }
+    listen<PlayerEvent.PlayerLoggedOutEvent> { guard("PlayerEventListener") { onLeave(it.entity as ServerPlayer) } }
+    listen<PlayerInteractEvent.LeftClickBlock> { guard("PlayerEventListener.onBlockAttack") { onBlockAttack(it) } }
+    listen<PlayerInteractEvent.RightClickBlock> { guard("PlayerEventListener.onUseBlock") { onUseBlock(it) } }
     ItemPickUpCallback.EVENT.register(::onItemPickUp)
     ItemDropCallback.EVENT.register(::onItemDrop)
     BookEditCallback.EVENT.register(::onBookEdit)

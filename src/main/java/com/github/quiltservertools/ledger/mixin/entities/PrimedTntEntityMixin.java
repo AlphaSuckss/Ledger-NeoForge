@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.entities;
 
 import com.github.quiltservertools.ledger.utility.ExplosionAttribution;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.SourceNamed;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
@@ -33,7 +34,11 @@ public abstract class PrimedTntEntityMixin implements SourceNamed {
     @Inject(method = "<init>(Lnet/minecraft/world/level/Level;DDDLnet/minecraft/world/entity/LivingEntity;)V", at = @At("RETURN"))
     private void ledgerTrackUnownedTnt(Level level, double x, double y, double z, LivingEntity owner, CallbackInfo ci) {
         if (owner == null) {
-            this.ledgerSource = ExplosionAttribution.sourceForUnownedTnt();
+            try {
+                this.ledgerSource = ExplosionAttribution.sourceForUnownedTnt();
+            } catch (Throwable t) {
+                Guard.report("PrimedTntEntityMixin", t);
+            }
         }
     }
 }
