@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.entities;
 
 import com.github.quiltservertools.ledger.callbacks.ItemPickUpCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -15,21 +16,29 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ItemEntityMixin {
     @Inject(method = "playerTouch", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Inventory;add(Lnet/minecraft/world/item/ItemStack;)Z"))
     private void storeEntity(Player player, CallbackInfo ci, @Share("ledgerOriginalStack") LocalRef<ItemStack> original) {
-        original.set(((ItemEntity) (Object) this).getItem().copy());
+        try {
+            original.set(((ItemEntity) (Object) this).getItem().copy());
+        } catch (Throwable t) {
+            Guard.report("ItemEntityMixin", t);
+        }
     }
 
     @Inject(method = "playerTouch", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;take(Lnet/minecraft/world/entity/Entity;I)V"))
     private void logPlayerItemPickUp(Player player, CallbackInfo ci, @Share("ledgerOriginalStack") LocalRef<ItemStack> original) {
-        ItemStack before = original.get();
-        if (before == null || before.isEmpty()) {
-            return;
+        try {
+            ItemStack before = original.get();
+            if (before == null || before.isEmpty()) {
+                return;
+            }
+            ItemEntity self = (ItemEntity) (Object) this;
+            int taken = before.getCount() - self.getItem().getCount();
+            if (taken <= 0) {
+                return;
+            }
+            ItemEntity snapshot = new ItemEntity(self.level(), self.getX(), self.getY(), self.getZ(), before.copyWithCount(taken));
+            ItemPickUpCallback.EVENT.invoker().pickUp(snapshot, player);
+        } catch (Throwable t) {
+            Guard.report("ItemEntityMixin", t);
         }
-        ItemEntity self = (ItemEntity) (Object) this;
-        int taken = before.getCount() - self.getItem().getCount();
-        if (taken <= 0) {
-            return;
-        }
-        ItemEntity snapshot = new ItemEntity(self.level(), self.getX(), self.getY(), self.getZ(), before.copyWithCount(taken));
-        ItemPickUpCallback.EVENT.invoker().pickUp(snapshot, player);
     }
 }

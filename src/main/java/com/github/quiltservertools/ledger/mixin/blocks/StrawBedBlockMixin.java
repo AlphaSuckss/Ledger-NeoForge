@@ -2,6 +2,7 @@ package com.github.quiltservertools.ledger.mixin.blocks;
 
 import com.github.quiltservertools.ledger.callbacks.BlockBreakCallback;
 import com.github.quiltservertools.ledger.utility.BlockContents;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.LoggingContext;
 import com.github.quiltservertools.ledger.utility.MultiBlockLogging;
 import com.github.quiltservertools.ledger.utility.Sources;
@@ -32,17 +33,28 @@ public abstract class StrawBedBlockMixin {
 
     @Unique
     private void ledger$destroyAndLog(StrawBedBlock bed, Level world, BlockPos pos, Operation<Void> original, @Nullable Player player) {
-        BlockState removedState = world.getBlockState(pos);
-        BlockEntity removedBlockEntity = BlockContents.snapshot(world, world.getBlockEntity(pos));
         BlockPos previousPart = LoggingContext.getBrokenPart();
-        LoggingContext.setBrokenPart(LoggingContext.multiBlocks() ? MultiBlockLogging.otherPartPos(removedState, pos) : null);
+        BlockState removedState = null;
+        BlockEntity removedBlockEntity = null;
+        try {
+            removedState = world.getBlockState(pos);
+            removedBlockEntity = BlockContents.snapshot(world, world.getBlockEntity(pos));
+            LoggingContext.setBrokenPart(LoggingContext.multiBlocks() ? MultiBlockLogging.otherPartPos(removedState, pos) : null);
+        } catch (Throwable t) {
+            Guard.report("StrawBedBlockMixin", t);
+        }
         try {
             original.call(bed, world, pos);
         } finally {
             LoggingContext.setBrokenPart(previousPart);
         }
-        if (world.isClientSide() || removedState.isAir() || !world.getBlockState(pos).isAir()) return;
-        BlockBreakCallback.EVENT.invoker().breakBlock(world, pos.immutable(), removedState, removedBlockEntity, Sources.INTERACT, player);
-        MultiBlockLogging.logBrokenPart(world, pos, removedState, Sources.INTERACT, player);
+        if (world.isClientSide() || removedState == null || removedState.isAir()) return;
+        try {
+            if (!world.getBlockState(pos).isAir()) return;
+            BlockBreakCallback.EVENT.invoker().breakBlock(world, pos.immutable(), removedState, removedBlockEntity, Sources.INTERACT, player);
+            MultiBlockLogging.logBrokenPart(world, pos, removedState, Sources.INTERACT, player);
+        } catch (Throwable t) {
+            Guard.report("StrawBedBlockMixin", t);
+        }
     }
 }

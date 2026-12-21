@@ -29,12 +29,14 @@ object DeathDrops {
 
     fun register() {
         LivingDropsEvent.BUS.addListener(ObjBooleanBiConsumer { event, cancelled ->
-            val death = dying[event.entity] ?: return@ObjBooleanBiConsumer
-            if (cancelled) {
-                death.dropsLost = true
-                return@ObjBooleanBiConsumer
+            guard("DeathDrops") {
+                val death = dying[event.entity] ?: return@ObjBooleanBiConsumer
+                if (cancelled) {
+                    death.dropsLost = true
+                    return@ObjBooleanBiConsumer
+                }
+                event.drops.forEach { death.drops.add(it.item.copy()) }
             }
-            event.drops.forEach { death.drops.add(it.item.copy()) }
         })
     }
 

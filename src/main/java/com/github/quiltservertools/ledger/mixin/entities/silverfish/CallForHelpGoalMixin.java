@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.entities.silverfish;
 
 import com.github.quiltservertools.ledger.callbacks.BlockBreakCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.core.BlockPos;
@@ -29,15 +30,19 @@ public class CallForHelpGoalMixin {
             Entity entity,
             Operation<Boolean> original
     ) {
-        String source = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath();
-        BlockBreakCallback.EVENT.invoker()
-                .breakBlock(
-                        world,
-                        pos,
-                        world.getBlockState(pos),
-                        null,
-                        source
-                );
+        try {
+            String source = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath();
+            BlockBreakCallback.EVENT.invoker()
+                    .breakBlock(
+                            world,
+                            pos,
+                            world.getBlockState(pos),
+                            null,
+                            source
+                    );
+        } catch (Throwable t) {
+            Guard.report("CallForHelpGoalMixin", t);
+        }
 
         return original.call(world, pos, drop, entity);
     }

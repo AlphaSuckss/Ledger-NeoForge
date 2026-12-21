@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.entities;
 
 import com.github.quiltservertools.ledger.callbacks.BlockBreakCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.MobGriefing;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -23,8 +24,12 @@ public abstract class BreakDoorGoalMixin extends DoorInteractGoal {
     private boolean ledgerLogDoorBreak(Level level, BlockPos pos, boolean isMoving, Operation<Boolean> original) {
         BlockState oldState = level.getBlockState(pos);
         boolean result = original.call(level, pos, isMoving);
-        if (result && MobGriefing.enabled()) {
-            BlockBreakCallback.EVENT.invoker().breakBlock(level, pos, oldState, null, MobGriefing.source(this.mob));
+        try {
+            if (result && MobGriefing.enabled()) {
+                BlockBreakCallback.EVENT.invoker().breakBlock(level, pos, oldState, null, MobGriefing.source(this.mob));
+            }
+        } catch (Throwable t) {
+            Guard.report("BreakDoorGoalMixin", t);
         }
         return result;
     }
