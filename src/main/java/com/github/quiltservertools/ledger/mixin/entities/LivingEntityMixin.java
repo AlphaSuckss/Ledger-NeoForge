@@ -2,6 +2,7 @@ package com.github.quiltservertools.ledger.mixin.entities;
 
 import com.github.quiltservertools.ledger.callbacks.EntityKillCallback;
 import com.github.quiltservertools.ledger.utility.DeathDrops;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.world.damagesource.DamageSource;
@@ -16,12 +17,21 @@ public abstract class LivingEntityMixin {
     @WrapMethod(method = "die")
     private void ledgerHoldKillUntilDrops(DamageSource source, Operation<Void> original) {
         LivingEntity entity = (LivingEntity) (Object) this;
-        boolean holding = DeathDrops.begin(entity);
+        boolean holding = false;
+        try {
+            holding = DeathDrops.begin(entity);
+        } catch (Throwable t) {
+            Guard.report("LivingEntityMixin", t);
+        }
         try {
             original.call(source);
         } finally {
             if (holding) {
-                DeathDrops.end(entity);
+                try {
+                    DeathDrops.end(entity);
+                } catch (Throwable t) {
+                    Guard.report("LivingEntityMixin", t);
+                }
             }
         }
     }

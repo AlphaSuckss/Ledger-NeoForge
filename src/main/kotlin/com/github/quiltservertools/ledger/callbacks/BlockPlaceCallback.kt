@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.callbacks
 
 import com.github.quiltservertools.ledger.utility.Sources
+import com.github.quiltservertools.ledger.utility.guard
 import net.minecraft.core.BlockPos
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.level.Level
@@ -29,7 +30,9 @@ fun interface BlockPlaceCallback {
             EventFactory.createArrayBacked(BlockPlaceCallback::class.java) { listeners ->
                 BlockPlaceCallback { world, pos, state, entity, source, player ->
                     for (listener in listeners) {
-                        listener.place(world, pos, state, entity, source, player)
+                        guard("BlockPlaceCallback") {
+                            listener.place(world, pos, state, entity, source, player)
+                        }
                     }
                 }
             }

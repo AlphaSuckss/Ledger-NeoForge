@@ -1,5 +1,6 @@
 package com.github.quiltservertools.ledger.callbacks
 
+import com.github.quiltservertools.ledger.utility.guard
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
@@ -14,7 +15,9 @@ fun interface ItemInsertCallback {
             EventFactory.createArrayBacked(ItemInsertCallback::class.java) { listeners ->
                 ItemInsertCallback { stack, pos, world, source, player ->
                     for (listener in listeners) {
-                        listener.insert(stack, pos, world, source, player)
+                        guard("ItemInsertCallback") {
+                            listener.insert(stack, pos, world, source, player)
+                        }
                     }
                 }
             }
