@@ -1,5 +1,6 @@
 package com.github.quiltservertools.ledger.mixin.blocks.lectern;
 
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.PlayerLecternHook;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -13,8 +14,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class ScreenHandlerMixin {
     @Inject(method = "removed", at = @At(value = "HEAD"))
     public void onClosed(Player player, CallbackInfo ci) {
-        if (player.containerMenu instanceof LecternMenu) {
-            PlayerLecternHook.getActiveHandlers().remove(player);
+        try {
+            if (player.containerMenu instanceof LecternMenu) {
+                PlayerLecternHook.getActiveHandlers().remove(player);
+            }
+        } catch (Throwable t) {
+            Guard.report("ScreenHandlerMixin", t);
         }
     }
 }
