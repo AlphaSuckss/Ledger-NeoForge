@@ -2,6 +2,7 @@ package com.github.quiltservertools.ledger.mixin;
 
 import com.github.quiltservertools.ledger.callbacks.BlockPlaceCallback;
 import com.github.quiltservertools.ledger.utility.ExplosionAttribution;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.llamalad7.mixinextras.sugar.Local;
 import it.unimi.dsi.fastutil.objects.ObjectListIterator;
 import net.minecraft.core.BlockPos;
@@ -31,16 +32,20 @@ public abstract class ExplosionMixin {
     )
     private void ledgerExplosionFireCallback(boolean particles, CallbackInfo ci,
                                              @Local ObjectListIterator<BlockPos> affectedBlocks, @Local BlockPos blockPos) {
-        BlockState blockState = BaseFireBlock.getState(level, blockPos);
-        Explosion explosion = (Explosion) (Object) this;
+        try {
+            BlockState blockState = BaseFireBlock.getState(level, blockPos);
+            Explosion explosion = (Explosion) (Object) this;
 
-        BlockPlaceCallback.EVENT.invoker().place(
-            level,
-            blockPos,
-            blockState,
-            level.getBlockEntity(blockPos),
-            ExplosionAttribution.source(explosion),
-            ExplosionAttribution.player(explosion)
-        );
+            BlockPlaceCallback.EVENT.invoker().place(
+                level,
+                blockPos,
+                blockState,
+                level.getBlockEntity(blockPos),
+                ExplosionAttribution.source(explosion),
+                ExplosionAttribution.player(explosion)
+            );
+        } catch (Throwable t) {
+            Guard.report("ExplosionMixin", t);
+        }
     }
 }

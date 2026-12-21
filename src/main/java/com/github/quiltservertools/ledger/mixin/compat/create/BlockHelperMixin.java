@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.compat.create;
 
 import com.github.quiltservertools.ledger.compat.create.CreateCompat;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import net.minecraft.core.BlockPos;
@@ -29,7 +30,11 @@ public abstract class BlockHelperMixin {
             CallbackInfo ci,
             @Share("ledgerDestroyed") LocalRef<Object> snapshot
     ) {
-        snapshot.set(CreateCompat.snapshot(level, pos));
+        try {
+            snapshot.set(CreateCompat.snapshot(level, pos));
+        } catch (Throwable t) {
+            Guard.report("BlockHelperMixin", t);
+        }
     }
 
     @Inject(method = "destroyBlockAs", at = @At("RETURN"), require = 0)
@@ -43,6 +48,10 @@ public abstract class BlockHelperMixin {
             CallbackInfo ci,
             @Share("ledgerDestroyed") LocalRef<Object> snapshot
     ) {
-        CreateCompat.onDestroyed(level, snapshot.get(), player);
+        try {
+            CreateCompat.onDestroyed(level, snapshot.get(), player);
+        } catch (Throwable t) {
+            Guard.report("BlockHelperMixin", t);
+        }
     }
 }

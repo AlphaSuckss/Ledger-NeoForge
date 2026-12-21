@@ -6,6 +6,7 @@ import com.github.quiltservertools.ledger.config.LedgerSettings
 import com.github.quiltservertools.ledger.database.ActionQueueService
 import com.github.quiltservertools.ledger.logWarn
 import com.github.quiltservertools.ledger.utility.Sources
+import com.github.quiltservertools.ledger.utility.guard
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.ResourceKey
@@ -64,8 +65,10 @@ object TensuraCompat {
         listen(TENSURA_SKILL_EVENTS, "SKILL_GRIEF_POS") { afterGrief(it) }
 
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post::class.java) {
-            griefed.clear()
-            if (recent.size > 1024) recent.clear()
+            guard("TensuraCompat") {
+                griefed.clear()
+                if (recent.size > 1024) recent.clear()
+            }
         }
     }
 

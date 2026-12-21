@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.compat.portablemobs;
 
 import com.github.quiltservertools.ledger.compat.portablemobs.PortableMobsCompat;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -34,7 +35,11 @@ public abstract class PortableMobItemMixin {
             InteractionHand hand,
             CallbackInfoReturnable<?> cir
     ) {
-        PortableMobsCompat.onCaptured(player, target);
+        try {
+            PortableMobsCompat.onCaptured(player, target);
+        } catch (Throwable t) {
+            Guard.report("PortableMobItemMixin", t);
+        }
     }
 
     @WrapOperation(
@@ -53,7 +58,11 @@ public abstract class PortableMobItemMixin {
     ) {
         boolean added = original.call(level, entity);
         if (added) {
-            PortableMobsCompat.onReleased(player, entity);
+            try {
+                PortableMobsCompat.onReleased(player, entity);
+            } catch (Throwable t) {
+                Guard.report("PortableMobItemMixin", t);
+            }
         }
         return added;
     }

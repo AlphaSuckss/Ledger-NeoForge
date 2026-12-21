@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.compat.create;
 
 import com.github.quiltservertools.ledger.compat.create.CreateCompat;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import net.minecraft.core.BlockPos;
@@ -23,7 +24,11 @@ public abstract class DeployerHandlerMixin {
             CallbackInfoReturnable<Boolean> cir,
             @Share("ledgerHarvested") LocalRef<Object> snapshot
     ) {
-        snapshot.set(CreateCompat.snapshot(player.serverLevel(), pos));
+        try {
+            snapshot.set(CreateCompat.snapshot(player.serverLevel(), pos));
+        } catch (Throwable t) {
+            Guard.report("DeployerHandlerMixin", t);
+        }
     }
 
     @Inject(method = "tryHarvestBlock", at = @At("RETURN"), require = 0)
@@ -34,6 +39,10 @@ public abstract class DeployerHandlerMixin {
             CallbackInfoReturnable<Boolean> cir,
             @Share("ledgerHarvested") LocalRef<Object> snapshot
     ) {
-        CreateCompat.onDestroyed(player.serverLevel(), snapshot.get(), player);
+        try {
+            CreateCompat.onDestroyed(player.serverLevel(), snapshot.get(), player);
+        } catch (Throwable t) {
+            Guard.report("DeployerHandlerMixin", t);
+        }
     }
 }

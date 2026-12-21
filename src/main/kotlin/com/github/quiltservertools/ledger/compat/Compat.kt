@@ -15,6 +15,7 @@ import com.github.quiltservertools.ledger.config.LedgerSettings
 import com.github.quiltservertools.ledger.logInfo
 import com.github.quiltservertools.ledger.logWarn
 import com.github.quiltservertools.ledger.registry.ActionRegistry
+import com.github.quiltservertools.ledger.utility.guard
 import com.uchuhimo.konf.Item
 import net.neoforged.fml.ModList
 import net.neoforged.neoforge.common.NeoForge
@@ -47,7 +48,7 @@ object Compat {
         }
         if (isLoaded(CREATE)) {
             ActionRegistry.registerActionType { ContraptionMoveActionType() }
-            NeoForge.EVENT_BUS.addListener(ServerTickEvent.Pre::class.java) { CreateCompat.clear() }
+            NeoForge.EVENT_BUS.addListener(ServerTickEvent.Pre::class.java) { guard("Compat") { CreateCompat.clear() } }
             logInfo("Create compat active")
         }
         if (isLoaded(FTB_CHUNKS)) logInfo("FTB Chunks compat active")

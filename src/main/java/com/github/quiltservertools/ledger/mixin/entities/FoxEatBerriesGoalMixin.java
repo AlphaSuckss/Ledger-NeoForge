@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.entities;
 
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.MobGriefing;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -23,9 +24,13 @@ public abstract class FoxEatBerriesGoalMixin extends MoveToBlockGoal {
 
     @Unique
     private void ledgerLogBerryChange(Level level, BlockPos pos, BlockState oldState) {
-        BlockState newState = level.getBlockState(pos);
-        if (MobGriefing.enabled() && newState != oldState) {
-            BlockChangeCallback.EVENT.invoker().changeBlock(level, pos, oldState, newState, null, null, MobGriefing.source(this.mob));
+        try {
+            BlockState newState = level.getBlockState(pos);
+            if (MobGriefing.enabled() && newState != oldState) {
+                BlockChangeCallback.EVENT.invoker().changeBlock(level, pos, oldState, newState, null, null, MobGriefing.source(this.mob));
+            }
+        } catch (Throwable t) {
+            Guard.report("FoxEatBerriesGoalMixin", t);
         }
     }
 

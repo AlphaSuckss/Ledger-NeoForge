@@ -1,0 +1,23 @@
+{
+    "required": false,
+    "minVersion": "0.8",
+    "package": "com.github.quiltservertools.ledger.mixin",
+    "plugin": "com.github.quiltservertools.ledger.platform.LedgerMixinPlugin",
+    "compatibilityLevel": "JAVA_21",
+    "mixins": [
+        "compat.carryon.PickupHandlerMixin",
+        "compat.carryon.PlacementHandlerMixin",
+        "compat.create.AbstractContraptionEntityMixin",
+        "compat.create.BlockHelperMixin",
+        "compat.create.ContraptionMixin",
+        "compat.create.ControlledContraptionEntityAccessor",
+        "compat.create.DeployerHandlerMixin",
+        "compat.create.HarvesterMovementBehaviourMixin",
+        "compat.create.SmartBlockEntityTickerMixin",
+        "compat.neoforge.FakePlayerMixin",
+        "compat.portablemobs.PortableMobItemMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 0
+    }
+}

@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.compat.create;
 
 import com.github.quiltservertools.ledger.compat.create.CreateCompat;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.core.BlockPos;
@@ -25,7 +26,11 @@ public abstract class HarvesterMovementBehaviourMixin {
         BlockState before = level.getBlockState(pos);
         boolean changed = original.call(level, pos, state);
         if (changed) {
-            CreateCompat.onReplanted(level, pos, before);
+            try {
+                CreateCompat.onReplanted(level, pos, before);
+            } catch (Throwable t) {
+                Guard.report("HarvesterMovementBehaviourMixin", t);
+            }
         }
         return changed;
     }
