@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin;
 
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.Sources;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -24,14 +25,23 @@ public abstract class BlockTransformerMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z")
     )
     private boolean ledger$logBlockTransform(Level world, BlockPos pos, BlockState newState, int flags, Operation<Boolean> original, @Local(argsOnly = true) UseOnContext context) {
-        BlockState oldState = world.getBlockState(pos);
+        BlockState oldState = null;
+        try {
+            oldState = world.getBlockState(pos);
+        } catch (Throwable t) {
+            Guard.report("BlockTransformerMixin", t);
+        }
         boolean changed = original.call(world, pos, newState, flags);
-        if (changed) {
-            Player player = context.getPlayer();
-            if (player != null) {
-                BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, oldState, newState, null, null, player);
-            } else {
-                BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, oldState, newState, null, null, Sources.INTERACT);
+        if (changed && oldState != null) {
+            try {
+                Player player = context.getPlayer();
+                if (player != null) {
+                    BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, oldState, newState, null, null, player);
+                } else {
+                    BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, oldState, newState, null, null, Sources.INTERACT);
+                }
+            } catch (Throwable t) {
+                Guard.report("BlockTransformerMixin", t);
             }
         }
         return changed;

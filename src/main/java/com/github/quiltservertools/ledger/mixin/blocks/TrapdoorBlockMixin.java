@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.blocks;
 
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.OpenableLogging;
 import com.github.quiltservertools.ledger.utility.Sources;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -19,12 +20,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class TrapdoorBlockMixin {
     @Inject(method = "toggle", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
     public void logTrapdoorInteraction(BlockState state, Level world, BlockPos pos, Player player, CallbackInfo ci) {
-        BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, state, state.cycle(TrapDoorBlock.OPEN), null, null, Sources.INTERACT, player);
+        try {
+            BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, state, state.cycle(TrapDoorBlock.OPEN), null, null, Sources.INTERACT, player);
+        } catch (Throwable t) {
+            Guard.report("TrapdoorBlockMixin", t);
+        }
     }
 
     @WrapOperation(method = "neighborChanged", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
     private boolean logTrapdoorRedstoneInteraction(Level world, BlockPos pos, BlockState newState, int flags, Operation<Boolean> original) {
-        OpenableLogging.logRedstone(world, pos, newState);
+        try {
+            OpenableLogging.logRedstone(world, pos, newState);
+        } catch (Throwable t) {
+            Guard.report("TrapdoorBlockMixin", t);
+        }
         return original.call(world, pos, newState, flags);
     }
 }

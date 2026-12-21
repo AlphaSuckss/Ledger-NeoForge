@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.blocks;
 
 import com.github.quiltservertools.ledger.callbacks.BlockBreakCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.LoggingContext;
 import com.github.quiltservertools.ledger.utility.Sources;
 import net.minecraft.core.BlockPos;
@@ -22,11 +23,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class FlowableFluidMixin {
     @Inject(method = "spreadTo", at = @At("HEAD"))
     private void ledgerLogFluidFlowBreak(LevelAccessor level, BlockPos pos, BlockState blockState, Direction direction, FluidState fluidState, CallbackInfo ci) {
-        if (!(level instanceof Level world) || world.isClientSide()) return;
-        if (blockState.isAir() || blockState.getBlock() instanceof LiquidBlock || blockState.getBlock() instanceof LiquidBlockContainer) return;
-        if (!LoggingContext.fluidFlow()) return;
+        try {
+            if (!(level instanceof Level world) || world.isClientSide()) return;
+            if (blockState.isAir() || blockState.getBlock() instanceof LiquidBlock || blockState.getBlock() instanceof LiquidBlockContainer) return;
+            if (!LoggingContext.fluidFlow()) return;
 
-        String source = fluidState.is(FluidTags.LAVA) ? Sources.LAVA : fluidState.is(FluidTags.WATER) ? Sources.WATER : Sources.FLUID;
-        BlockBreakCallback.EVENT.invoker().breakBlock(world, pos.immutable(), blockState, world.getBlockEntity(pos), source);
+            String source = fluidState.is(FluidTags.LAVA) ? Sources.LAVA : fluidState.is(FluidTags.WATER) ? Sources.WATER : Sources.FLUID;
+            BlockBreakCallback.EVENT.invoker().breakBlock(world, pos.immutable(), blockState, world.getBlockEntity(pos), source);
+        } catch (Throwable t) {
+            Guard.report("FlowableFluidMixin", t);
+        }
     }
 }

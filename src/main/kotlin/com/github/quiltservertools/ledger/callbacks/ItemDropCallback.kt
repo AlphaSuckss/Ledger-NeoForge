@@ -1,5 +1,6 @@
 package com.github.quiltservertools.ledger.callbacks
 
+import com.github.quiltservertools.ledger.utility.guard
 import net.minecraft.world.entity.item.ItemEntity
 import net.minecraft.world.entity.player.Player
 
@@ -11,7 +12,9 @@ fun interface ItemDropCallback {
         val EVENT: Event<ItemDropCallback> = EventFactory.createArrayBacked(ItemDropCallback::class.java) { listeners ->
             ItemDropCallback { entity, player ->
                 for (listener in listeners) {
-                    listener.drop(entity, player)
+                    guard("ItemDropCallback") {
+                        listener.drop(entity, player)
+                    }
                 }
             }
         }

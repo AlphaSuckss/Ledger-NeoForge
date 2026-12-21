@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.entities.silverfish;
 
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.core.BlockPos;
@@ -34,19 +35,23 @@ public abstract class WanderAndInfestGoalMixin extends RandomStrollGoal {
             BlockState state,
             Operation<Boolean> original
     ) {
-        BlockState oldState = worldAccess.getBlockState(pos);
-        String source = BuiltInRegistries.ENTITY_TYPE.getKey(this.mob.getType()).getPath();
+        try {
+            BlockState oldState = worldAccess.getBlockState(pos);
+            String source = BuiltInRegistries.ENTITY_TYPE.getKey(this.mob.getType()).getPath();
 
-        BlockChangeCallback.EVENT.invoker()
-                .changeBlock(
-                        this.mob.level(),
-                        pos,
-                        oldState,
-                        state,
-                        null,
-                        null,
-                        source
-                );
+            BlockChangeCallback.EVENT.invoker()
+                    .changeBlock(
+                            this.mob.level(),
+                            pos,
+                            oldState,
+                            state,
+                            null,
+                            null,
+                            source
+                    );
+        } catch (Throwable t) {
+            Guard.report("WanderAndInfestGoalMixin", t);
+        }
 
         return original.call(worldAccess, pos, state);
     }

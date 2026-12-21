@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin;
 
 import com.github.quiltservertools.ledger.callbacks.BlockPlaceCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.LoggingContext;
 import com.github.quiltservertools.ledger.utility.MultiBlockLogging;
 import com.github.quiltservertools.ledger.utility.Sources;
@@ -29,19 +30,23 @@ public abstract class BlockItemMixin extends Item {
             at = @At(value = "FIELD", target = "Lnet/minecraft/world/InteractionResult;SUCCESS:Lnet/minecraft/world/InteractionResult$Success;")
     )
     public void ledgerPlayerPlaceBlockCallback(BlockPlaceContext context, CallbackInfoReturnable<InteractionResult> cir) {
-        Level world = context.getLevel();
-        BlockPos pos = context.getClickedPos();
-        Player player = context.getPlayer();
-        BlockState state = world.getBlockState(pos);
-        String source = player == null ? LoggingContext.automatedSource() : Sources.PLAYER;
-        BlockPlaceCallback.EVENT.invoker().place(
-                world,
-                pos,
-                state,
-                world.getBlockEntity(pos),
-                source,
-                player
-        );
-        MultiBlockLogging.logPlacedPart(world, pos, state, source, player);
+        try {
+            Level world = context.getLevel();
+            BlockPos pos = context.getClickedPos();
+            Player player = context.getPlayer();
+            BlockState state = world.getBlockState(pos);
+            String source = player == null ? LoggingContext.automatedSource() : Sources.PLAYER;
+            BlockPlaceCallback.EVENT.invoker().place(
+                    world,
+                    pos,
+                    state,
+                    world.getBlockEntity(pos),
+                    source,
+                    player
+            );
+            MultiBlockLogging.logPlacedPart(world, pos, state, source, player);
+        } catch (Throwable t) {
+            Guard.report("BlockItemMixin", t);
+        }
     }
 }

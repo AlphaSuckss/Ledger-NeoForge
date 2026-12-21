@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin;
 
 import com.github.quiltservertools.ledger.callbacks.EntitySpawnCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.Sources;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
@@ -20,6 +21,10 @@ import java.util.Optional;
 public abstract class SpawnEggItemMixin {
     @Inject(method = "spawnOffspringFromSpawnEgg", at = @At("RETURN"))
     private static void ledgerLogSpawnEggOffspring(Player player, Mob parent, EntityType<? extends Mob> entityType, ServerLevel level, Vec3 pos, ItemStack stack, CallbackInfoReturnable<Optional<Mob>> cir) {
-        cir.getReturnValue().ifPresent(mob -> EntitySpawnCallback.EVENT.invoker().spawn(level, mob, player, Sources.PLAYER));
+        try {
+            cir.getReturnValue().ifPresent(mob -> EntitySpawnCallback.EVENT.invoker().spawn(level, mob, player, Sources.PLAYER));
+        } catch (Throwable t) {
+            Guard.report("SpawnEggItemMixin", t);
+        }
     }
 }

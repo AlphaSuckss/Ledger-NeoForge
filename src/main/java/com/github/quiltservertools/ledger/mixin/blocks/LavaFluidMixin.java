@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.blocks;
 
 import com.github.quiltservertools.ledger.callbacks.BlockPlaceCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.LoggingContext;
 import com.github.quiltservertools.ledger.utility.Sources;
 import net.minecraft.core.BlockPos;
@@ -33,7 +34,11 @@ public abstract class LavaFluidMixin {
             }
     )
     private void ledgerLogLavaSolidify(LevelAccessor level, BlockPos pos, BlockState blockState, Direction direction, FluidState fluidState, CallbackInfo ci) {
-        if (!(level instanceof Level world) || world.isClientSide() || !LoggingContext.fluidSolidify()) return;
-        BlockPlaceCallback.EVENT.invoker().place(world, pos.immutable(), world.getBlockState(pos), null, Sources.FLUID);
+        try {
+            if (!(level instanceof Level world) || world.isClientSide() || !LoggingContext.fluidSolidify()) return;
+            BlockPlaceCallback.EVENT.invoker().place(world, pos.immutable(), world.getBlockState(pos), null, Sources.FLUID);
+        } catch (Throwable t) {
+            Guard.report("LavaFluidMixin", t);
+        }
     }
 }

@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.blocks;
 
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.LoggingContext;
 import com.github.quiltservertools.ledger.utility.Sources;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -21,16 +22,20 @@ public abstract class FarmlandBlockMixin {
     private boolean logSetToBaseBlock(Level world, BlockPos pos, BlockState newState, Operation<Boolean> original, Entity entity, BlockState blockState, Level level, BlockPos blockPos) {
         boolean changed = original.call(world, pos, newState);
         if (!changed || world.isClientSide()) return changed;
-        if (entity == null) {
-            BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, blockState, newState, null, null, Sources.DRY);
-            return changed;
-        }
-        if (!LoggingContext.farmlandTrample()) return changed;
-        Player player = entity instanceof Player entityPlayer ? entityPlayer : entity.getControllingPassenger() instanceof Player rider ? rider : null;
-        if (player != null) {
-            BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, blockState, newState, null, null, Sources.TRAMPLE, player);
-        } else {
-            BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, blockState, newState, null, null, Sources.TRAMPLE);
+        try {
+            if (entity == null) {
+                BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, blockState, newState, null, null, Sources.DRY);
+                return changed;
+            }
+            if (!LoggingContext.farmlandTrample()) return changed;
+            Player player = entity instanceof Player entityPlayer ? entityPlayer : entity.getControllingPassenger() instanceof Player rider ? rider : null;
+            if (player != null) {
+                BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, blockState, newState, null, null, Sources.TRAMPLE, player);
+            } else {
+                BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, blockState, newState, null, null, Sources.TRAMPLE);
+            }
+        } catch (Throwable t) {
+            Guard.report("FarmlandBlockMixin", t);
         }
         return changed;
     }

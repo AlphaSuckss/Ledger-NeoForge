@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.entities;
 
 import com.github.quiltservertools.ledger.callbacks.EntityModifyCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.NbtUtilsKt;
 import com.github.quiltservertools.ledger.utility.Sources;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -22,8 +23,13 @@ public abstract class EvokerEntityWololoGoalMixin {
 
     @Inject(method = "performSpellCasting", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/animal/sheep/Sheep;setColor(Lnet/minecraft/world/item/DyeColor;)V"))
     public void legerLogOldEntity(CallbackInfo ci, @Local Sheep sheepEntity) {
-        if (sheepEntity.getColor() != DyeColor.RED) {
-            this.oldEntityTags = NbtUtilsKt.saveTag(sheepEntity);
+        this.oldEntityTags = null;
+        try {
+            if (sheepEntity.getColor() != DyeColor.RED) {
+                this.oldEntityTags = NbtUtilsKt.saveTag(sheepEntity);
+            }
+        } catch (Throwable t) {
+            Guard.report("EvokerEntityWololoGoalMixin", t);
         }
     }
 
