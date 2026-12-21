@@ -13,6 +13,7 @@ import com.github.quiltservertools.ledger.platform.listen
 import com.github.quiltservertools.ledger.utility.QueryJobs
 import com.github.quiltservertools.ledger.utility.Sources
 import com.github.quiltservertools.ledger.utility.TextColorPallet
+import com.github.quiltservertools.ledger.utility.guard
 import com.github.quiltservertools.ledger.utility.literal
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
@@ -96,8 +97,8 @@ object RollbackManager {
     private var costActions = 0L
 
     fun register() {
-        listen<TickEvent.ServerTickEvent.Post> { tick(it.server) }
-        listen<ServerStoppingEvent> { stop() }
+        listen<TickEvent.ServerTickEvent.Post> { guard("RollbackManager") { tick(it.server) } }
+        listen<ServerStoppingEvent> { guard("RollbackManager") { stop() } }
         Ledger.launch {
             for (job in saves) {
                 try {

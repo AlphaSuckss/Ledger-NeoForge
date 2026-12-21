@@ -28,7 +28,7 @@ minecraft {
     runs {
         configureEach {
             workingDir = layout.projectDirectory.dir('run')
-            args '--mixin.config=ledger.mixins.json'
+            args '--mixin.config=ledger.mixins.json', '--mixin.config=ledger.compat.mixins.json'
         }
         register('server') {
             args '--nogui'
@@ -51,7 +51,7 @@ repositories {
 def ledgerManifest = [
     'Implementation-Title'  : 'Ledger',
     'Implementation-Version': project.mod_version,
-    'MixinConfigs'          : 'ledger.mixins.json'
+    'MixinConfigs'          : 'ledger.mixins.json,ledger.compat.mixins.json'
 ]
 
 def bundleJar = tasks.register('bundleJar', Jar) {

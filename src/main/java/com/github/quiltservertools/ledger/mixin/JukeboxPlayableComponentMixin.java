@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin;
 
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.Sources;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.ItemInteractionResult;
@@ -23,16 +24,20 @@ public abstract class JukeboxPlayableComponentMixin {
     @Inject(method = "tryInsertIntoJukebox", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/block/entity/JukeboxBlockEntity;setTheItem(Lnet/minecraft/world/item/ItemStack;)V"))
     private static void ledgerPlayerInsertMusicDisc(Level world, BlockPos pos, ItemStack itemStack, Player player, CallbackInfoReturnable<ItemInteractionResult> cir) {
-        BlockState blockState = world.getBlockState(pos);
+        try {
+            BlockState blockState = world.getBlockState(pos);
 
-        BlockChangeCallback.EVENT.invoker().changeBlock(
-                world,
-                pos,
-                blockState.setValue(HAS_RECORD, false),
-                blockState,
-                null,
-                world.getBlockEntity(pos),
-                Sources.INTERACT,
-                player);
+            BlockChangeCallback.EVENT.invoker().changeBlock(
+                    world,
+                    pos,
+                    blockState.setValue(HAS_RECORD, false),
+                    blockState,
+                    null,
+                    world.getBlockEntity(pos),
+                    Sources.INTERACT,
+                    player);
+        } catch (Throwable t) {
+            Guard.report("JukeboxPlayableComponentMixin", t);
+        }
     }
 }
