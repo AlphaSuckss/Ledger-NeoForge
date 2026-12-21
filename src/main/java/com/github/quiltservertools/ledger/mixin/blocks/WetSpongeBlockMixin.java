@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.blocks;
 
 import com.github.quiltservertools.ledger.callbacks.BlockChangeCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.Sources;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
@@ -17,7 +18,11 @@ public abstract class WetSpongeBlockMixin {
     @Inject(method = "onPlace", at = @At(value = "INVOKE_ASSIGN",
             target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))
     public void logSpongeToWetSponge(BlockState state, Level world, BlockPos pos, BlockState oldState, boolean notify, CallbackInfo ci) {
-        BlockState newBlockState = world.getBlockState(pos);
-        BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, state, newBlockState, null, null, Sources.DRY);
+        try {
+            BlockState newBlockState = world.getBlockState(pos);
+            BlockChangeCallback.EVENT.invoker().changeBlock(world, pos, state, newBlockState, null, null, Sources.DRY);
+        } catch (Throwable t) {
+            Guard.report("WetSpongeBlockMixin", t);
+        }
     }
 }

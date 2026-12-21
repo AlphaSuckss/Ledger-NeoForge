@@ -8,6 +8,7 @@ import com.github.quiltservertools.ledger.database.ActionQueueService
 import com.github.quiltservertools.ledger.database.DatabaseManager
 import com.github.quiltservertools.ledger.utility.LoggingContext
 import kotlinx.coroutines.launch
+import com.github.quiltservertools.ledger.utility.guard
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
@@ -19,7 +20,9 @@ fun registerWorldEventListeners() {
     ItemInsertCallback.EVENT.register(::onItemInsert)
     ItemRemoveCallback.EVENT.register(::onItemRemove)
     NeoForge.EVENT_BUS.addListener(LevelEvent.Load::class.java) { event ->
-        (event.level as? ServerLevel)?.let { onWorldLoad(it) }
+        guard("WorldEventListener") {
+            (event.level as? ServerLevel)?.let { onWorldLoad(it) }
+        }
     }
 }
 

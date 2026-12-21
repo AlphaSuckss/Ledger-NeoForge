@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.compat.carryon;
 
 import com.github.quiltservertools.ledger.compat.carryon.CarryOnCompat;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Share;
@@ -54,8 +55,12 @@ public abstract class PlacementHandlerMixin {
             CallbackInfoReturnable<Boolean> cir,
             @Share("ledgerPlacedPos") LocalRef<BlockPos> placedPos
     ) {
-        if (cir.getReturnValueZ()) {
-            CarryOnCompat.onBlockPlaced(player, player.level(), placedPos.get());
+        try {
+            if (cir.getReturnValueZ()) {
+                CarryOnCompat.onBlockPlaced(player, player.level(), placedPos.get());
+            }
+        } catch (Throwable t) {
+            Guard.report("PlacementHandlerMixin", t);
         }
     }
 
@@ -86,8 +91,12 @@ public abstract class PlacementHandlerMixin {
             CallbackInfoReturnable<Boolean> cir,
             @Share("ledgerPlacedEntity") LocalRef<Entity> placedEntity
     ) {
-        if (cir.getReturnValueZ()) {
-            CarryOnCompat.onEntityPlaced(player, placedEntity.get());
+        try {
+            if (cir.getReturnValueZ()) {
+                CarryOnCompat.onEntityPlaced(player, placedEntity.get());
+            }
+        } catch (Throwable t) {
+            Guard.report("PlacementHandlerMixin", t);
         }
     }
 }
