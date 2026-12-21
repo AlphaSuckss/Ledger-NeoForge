@@ -2,6 +2,16 @@
 
 Every change to Neo-Ledger, newest first. Versions follow the Ledger release the port is based on.
 
+## 1.3.5 update (2026-12-21)
+
+### Fixed
+- Servers crashed with a StackOverflowError when a machine such as a Mob Grinding Utils saw belonged to a player that another mod also uses as a fake player. Ledger kept passing the same action back to itself.
+- Actions by a real player are no longer credited to a fake player that shares their name and UUID.
+- Errors in the logging hooks are skipped instead of crashing the server. A warning is logged, at most once a minute for each place.
+- Hooks into Carry On are skipped instead of stopping the server when that mod changes its code.
+- Mods whose players are not normal server players no longer crash the server when they use a container, lectern or dispenser.
+- Actions by a player Ledger had never seen join failed to save and held up the database queue.
+
 ## 1.3.5 update (2026-12-19)
 
 ### Fixed

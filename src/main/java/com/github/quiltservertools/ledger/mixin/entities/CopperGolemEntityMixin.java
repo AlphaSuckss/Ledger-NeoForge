@@ -3,6 +3,7 @@ package com.github.quiltservertools.ledger.mixin.entities;
 import com.github.quiltservertools.ledger.callbacks.BlockPlaceCallback;
 import com.github.quiltservertools.ledger.callbacks.EntityModifyCallback;
 import com.github.quiltservertools.ledger.listeners.EntityCallbackListenerKt;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.NbtUtilsKt;
 import com.github.quiltservertools.ledger.utility.Sources;
 import com.llamalad7.mixinextras.sugar.Share;
@@ -25,9 +26,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class CopperGolemEntityMixin {
     @Inject(method = "mobInteract", at = @At("HEAD"))
     private void ledger$snapshot(Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir, @Share("ledgerOldTags") LocalRef<CompoundTag> oldTags) {
-        CopperGolem golem = (CopperGolem) (Object) this;
-        if (!golem.level().isClientSide()) {
-            oldTags.set(NbtUtilsKt.saveTag(golem));
+        oldTags.set(null);
+        try {
+            CopperGolem golem = (CopperGolem) (Object) this;
+            if (!golem.level().isClientSide()) {
+                oldTags.set(NbtUtilsKt.saveTag(golem));
+            }
+        } catch (Throwable t) {
+            Guard.report("CopperGolemEntityMixin", t);
         }
     }
 
@@ -51,15 +57,23 @@ public abstract class CopperGolemEntityMixin {
         if (oldTags == null) {
             return;
         }
-        CopperGolem golem = (CopperGolem) (Object) this;
-        EntityModifyCallback.EVENT.invoker().modify(golem.level(), golem.blockPosition(), oldTags, golem, player.getItemInHand(hand).copy(), player, source);
+        try {
+            CopperGolem golem = (CopperGolem) (Object) this;
+            EntityModifyCallback.EVENT.invoker().modify(golem.level(), golem.blockPosition(), oldTags, golem, player.getItemInHand(hand).copy(), player, source);
+        } catch (Throwable t) {
+            Guard.report("CopperGolemEntityMixin", t);
+        }
     }
 
     @Inject(method = "turnToStatue", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/animal/golem/CopperGolem;discard()V"))
     private void ledger$logStatue(ServerLevel level, CallbackInfo ci) {
-        CopperGolem golem = (CopperGolem) (Object) this;
-        BlockPos pos = golem.blockPosition();
-        EntityCallbackListenerKt.onEntityRemoved(level, pos, golem, Sources.STATUE);
-        BlockPlaceCallback.EVENT.invoker().place(level, pos, level.getBlockState(pos), level.getBlockEntity(pos), Sources.STATUE);
+        try {
+            CopperGolem golem = (CopperGolem) (Object) this;
+            BlockPos pos = golem.blockPosition();
+            EntityCallbackListenerKt.onEntityRemoved(level, pos, golem, Sources.STATUE);
+            BlockPlaceCallback.EVENT.invoker().place(level, pos, level.getBlockState(pos), level.getBlockEntity(pos), Sources.STATUE);
+        } catch (Throwable t) {
+            Guard.report("CopperGolemEntityMixin", t);
+        }
     }
 }

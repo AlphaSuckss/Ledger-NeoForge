@@ -1,5 +1,6 @@
 package com.github.quiltservertools.ledger.callbacks
 
+import com.github.quiltservertools.ledger.utility.guard
 import net.minecraft.world.entity.item.ItemEntity
 import net.minecraft.world.entity.player.Player
 
@@ -12,7 +13,9 @@ fun interface ItemPickUpCallback {
             EventFactory.createArrayBacked(ItemPickUpCallback::class.java) { listeners ->
                 ItemPickUpCallback { entity, player ->
                     for (listener in listeners) {
-                        listener.pickUp(entity, player)
+                        guard("ItemPickUpCallback") {
+                            listener.pickUp(entity, player)
+                        }
                     }
                 }
             }

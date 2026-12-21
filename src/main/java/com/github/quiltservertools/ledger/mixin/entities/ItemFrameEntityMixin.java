@@ -4,6 +4,7 @@ import com.github.quiltservertools.ledger.utility.NbtUtilsKt;
 import net.minecraft.server.level.ServerLevel;
 import com.github.quiltservertools.ledger.callbacks.EntityKillCallback;
 import com.github.quiltservertools.ledger.callbacks.EntityModifyCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.Sources;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
@@ -33,7 +34,12 @@ public abstract class ItemFrameEntityMixin {
     @Inject(method = "interact", at = @At(value = "HEAD"))
     private void ledgerLogOldEntity(Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
         Entity entity = (Entity) (Object) this;
-        oldEntityTags = NbtUtilsKt.saveTag(entity);
+        oldEntityTags = null;
+        try {
+            oldEntityTags = NbtUtilsKt.saveTag(entity);
+        } catch (Throwable t) {
+            Guard.report("ItemFrameEntityMixin", t);
+        }
     }
 
     @Inject(method = "dropItem(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;Z)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/decoration/ItemFrame;setItem(Lnet/minecraft/world/item/ItemStack;)V"))
@@ -42,11 +48,19 @@ public abstract class ItemFrameEntityMixin {
             return;
         }
         Entity entity = (Entity) (Object) this;
-        oldEntityTags = NbtUtilsKt.saveTag(entity);
+        oldEntityTags = null;
+        try {
+            oldEntityTags = NbtUtilsKt.saveTag(entity);
+        } catch (Throwable t) {
+            Guard.report("ItemFrameEntityMixin", t);
+        }
     }
 
     @Inject(method = "interact", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/decoration/ItemFrame;setItem(Lnet/minecraft/world/item/ItemStack;)V", shift = At.Shift.AFTER))
     private void ledgerItemFrameEquip(Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
+        if (oldEntityTags == null) {
+            return;
+        }
         ItemStack playerStack = player.getItemInHand(hand);
         Entity entity = (Entity) (Object) this;
         EntityModifyCallback.EVENT.invoker().modify(player.level(), entity.blockPosition(), oldEntityTags, entity, playerStack, player, Sources.EQUIP);
@@ -54,6 +68,9 @@ public abstract class ItemFrameEntityMixin {
 
     @Inject(method = "dropItem(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;Z)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/decoration/ItemFrame;setItem(Lnet/minecraft/world/item/ItemStack;)V"))
     private void ledgerItemFrameRemove(ServerLevel level, @Nullable Entity entityActor, boolean alwaysDrop, CallbackInfo ci) {
+        if (oldEntityTags == null) {
+            return;
+        }
         ItemStack entityStack = this.getItem();
         if (entityStack.isEmpty() || entityActor == null) {
             return;
@@ -64,6 +81,9 @@ public abstract class ItemFrameEntityMixin {
 
     @Inject(method = "interact", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/decoration/ItemFrame;setRotation(I)V", shift = At.Shift.AFTER))
     private void ledgerItemFrameRotate(Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
+        if (oldEntityTags == null) {
+            return;
+        }
         Entity entity = (Entity) (Object) this;
         EntityModifyCallback.EVENT.invoker().modify(player.level(), entity.blockPosition(), oldEntityTags, entity, null, player, Sources.ROTATE);
     }
