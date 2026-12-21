@@ -1,5 +1,6 @@
 package com.github.quiltservertools.ledger.callbacks
 
+import com.github.quiltservertools.ledger.utility.guard
 import net.minecraft.core.BlockPos
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.world.entity.Entity
@@ -23,7 +24,9 @@ fun interface EntityModifyCallback {
             EventFactory.createArrayBacked(EntityModifyCallback::class.java) { listeners ->
                 EntityModifyCallback { world, pos, oldEntityTags, newEntity, itemStack, entityActor, sourceType ->
                     for (listener in listeners) {
-                        listener.modify(world, pos, oldEntityTags, newEntity, itemStack, entityActor, sourceType)
+                        guard("EntityModifyCallback") {
+                            listener.modify(world, pos, oldEntityTags, newEntity, itemStack, entityActor, sourceType)
+                        }
                     }
                 }
             }

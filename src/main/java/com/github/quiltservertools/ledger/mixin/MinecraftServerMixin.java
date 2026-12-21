@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin;
 
 import com.github.quiltservertools.ledger.actionutils.RollbackManager;
+import com.github.quiltservertools.ledger.utility.Guard;
 import net.minecraft.server.MinecraftServer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -17,8 +18,12 @@ public abstract class MinecraftServerMixin {
 
     @Inject(method = "tickServer", at = @At("HEAD"))
     private void ledgerStayAwakeDuringRollback(BooleanSupplier hasTimeLeft, CallbackInfo ci) {
-        if (RollbackManager.isBusy()) {
-            this.emptyTicks = 0;
+        try {
+            if (RollbackManager.isBusy()) {
+                this.emptyTicks = 0;
+            }
+        } catch (Throwable t) {
+            Guard.report("MinecraftServerMixin", t);
         }
     }
 }
