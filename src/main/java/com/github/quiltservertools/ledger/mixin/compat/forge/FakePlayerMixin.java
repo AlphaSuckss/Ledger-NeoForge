@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.compat.forge;
 
 import com.github.quiltservertools.ledger.compat.FakePlayerCompat;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ClientInformation;
@@ -15,6 +16,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class FakePlayerMixin {
     @Inject(method = "<init>", at = @At("TAIL"))
     private void ledger$registerPlayer(MinecraftServer server, ServerLevel level, GameProfile profile, ClientInformation information, CallbackInfo ci) {
-        FakePlayerCompat.register((ServerPlayer) (Object) this);
+        try {
+            FakePlayerCompat.register((ServerPlayer) (Object) this);
+        } catch (Throwable t) {
+            Guard.report("FakePlayerMixin", t);
+        }
     }
 }

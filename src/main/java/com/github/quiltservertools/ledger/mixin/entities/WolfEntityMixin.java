@@ -1,6 +1,7 @@
 package com.github.quiltservertools.ledger.mixin.entities;
 
 import com.github.quiltservertools.ledger.callbacks.EntityModifyCallback;
+import com.github.quiltservertools.ledger.utility.Guard;
 import com.github.quiltservertools.ledger.utility.NbtUtilsKt;
 import com.github.quiltservertools.ledger.utility.Sources;
 import net.minecraft.nbt.CompoundTag;
@@ -23,11 +24,19 @@ public abstract class WolfEntityMixin {
     @Inject(method = "mobInteract", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/animal/wolf/Wolf;setCollarColor(Lnet/minecraft/world/item/DyeColor;)V"))
     private void ledgerOldEntity(Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
         LivingEntity entity = (LivingEntity) (Object) this;
-        oldEntityTags = NbtUtilsKt.saveTag(entity);
+        oldEntityTags = null;
+        try {
+            oldEntityTags = NbtUtilsKt.saveTag(entity);
+        } catch (Throwable t) {
+            Guard.report("WolfEntityMixin", t);
+        }
     }
 
     @Inject(method = "mobInteract", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/animal/wolf/Wolf;setCollarColor(Lnet/minecraft/world/item/DyeColor;)V", shift = At.Shift.AFTER))
     private void ledgerDogCollarColour(Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
+        if (oldEntityTags == null) {
+            return;
+        }
         LivingEntity entity = (LivingEntity) (Object) this;
         EntityModifyCallback.EVENT.invoker().modify(player.level(), entity.blockPosition(), oldEntityTags, entity, player.getItemInHand(hand), player, Sources.DYE);
     }
